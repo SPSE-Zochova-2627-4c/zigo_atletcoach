@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Môj profil</h1>
+  <table class="table w-auto">
+    <tr><th>Meno</th><td>{{ ja.meno }}</td></tr>
+    <tr><th>Rola</th><td>{{ roly[ja.rola] }}</td></tr>
+    <tr><th>Registrácia</th><td>{{ ja.datum_registracie }}</td></tr>
+  </table>
+{% endblock %}

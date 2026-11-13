@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Registrácia</h1>
+  <form method="post" class="col-md-6 col-lg-4">
+    <div class="mb-3">
+      <label class="form-label" for="meno">Používateľské meno</label>
+      <input class="form-control" id="meno" name="meno" required minlength="3">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="heslo">Heslo (aspoň 6 znakov)</label>
+      <input class="form-control" id="heslo" name="heslo" type="password" required minlength="6">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="rola">Som</label>
+      <select class="form-select" id="rola" name="rola">
+        <option value="zverenec">zverenec (atlét)</option>
+        <option value="trener">tréner</option>
+      </select>
+    </div>
+    <button class="btn btn-primary">Vytvoriť účet</button>
+  </form>
+{% endblock %}

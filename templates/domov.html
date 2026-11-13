@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>AtletCoach</h1>
+  <p class="lead">Webová aplikácia pre trénera a jeho bežcov.</p>
+
+  {% if ja %}
+    <p>Si prihlásený ako <strong>{{ ja.meno }}</strong>, tvoja rola je <strong>{{ roly[ja.rola] }}</strong>.</p>
+  {% else %}
+    <a class="btn btn-primary" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('registracia') }}">Vytvoriť účet</a>
+  {% endif %}
+{% endblock %}

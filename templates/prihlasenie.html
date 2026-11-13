@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Prihlásenie</h1>
+  <form method="post" class="col-md-6 col-lg-4">
+    <div class="mb-3">
+      <label class="form-label" for="meno">Používateľské meno</label>
+      <input class="form-control" id="meno" name="meno" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="heslo">Heslo</label>
+      <input class="form-control" id="heslo" name="heslo" type="password" required>
+    </div>
+    <button class="btn btn-primary">Prihlásiť sa</button>
+  </form>
+  <p class="mt-3">Ešte nemáš účet? <a href="{{ url_for('registracia') }}">Zaregistruj sa</a>.</p>
+{% endblock %}

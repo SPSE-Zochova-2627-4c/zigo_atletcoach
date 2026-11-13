@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AtletCoach</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+</head>
+<body>
+  {# Horné menu. Čo v ňom je, závisí od toho, či si prihlásený a akú máš rolu. #}
+  <nav class="navbar navbar-expand-md bg-dark" data-bs-theme="dark">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('domov') }}">AtletCoach</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          {% if ja %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('profil') }}">Profil</a></li>
+          {% endif %}
+          {% if ja and ja.rola in ['trener', 'admin'] %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('zverenci') }}">Zverenci</a></li>
+          {% endif %}
+          {% if ja and ja.rola == 'admin' %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin') }}">Používatelia</a></li>
+          {% endif %}
+        </ul>
+        <ul class="navbar-nav">
+          {% if ja %}
+            <li class="nav-item"><span class="navbar-text me-3">{{ ja.meno }} ({{ roly[ja.rola] }})</span></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('odhlasenie') }}">Odhlásiť sa</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('registracia') }}">Registrácia</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    {# Krátke správy pre používateľa, napríklad „Si prihlásený.“ #}
+    {% for sprava in get_flashed_messages() %}
+      <div class="alert alert-info">{{ sprava }}</div>
+    {% endfor %}
+
+    {# Sem každá stránka vloží svoj obsah. #}
+    {% block obsah %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

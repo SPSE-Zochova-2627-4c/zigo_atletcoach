@@ -1,0 +1,23 @@
+# Práca s databázou. Celá databáza je jeden súbor atletcoach.db v priečinku projektu.
+import sqlite3
+
+SUBOR = "atletcoach.db"
+
+
+def sql(prikaz, parametre=()):
+    """Vykoná jeden SQL príkaz a vráti riadky výsledku (pri SELECT, inak prázdny zoznam)."""
+    spojenie = sqlite3.connect(SUBOR)                        # otvor databázu
+    spojenie.row_factory = sqlite3.Row                       # riadok bude ako slovník: riadok["meno"]
+    riadky = spojenie.execute(prikaz, parametre).fetchall()  # vykonaj príkaz a vezmi všetky riadky
+    spojenie.commit()                                        # ulož zmeny (pri INSERT, UPDATE, DELETE)
+    spojenie.close()                                         # zavri databázu
+    return riadky
+
+
+def vytvor_tabulky():
+    """Vytvorí tabuľky zo súboru schema.sql. Tabuľky, ktoré už sú, nechá tak."""
+    with open("schema.sql", encoding="utf-8") as subor:
+        prikazy = subor.read()
+    spojenie = sqlite3.connect(SUBOR)
+    spojenie.executescript(prikazy)                          # vykonaj všetky príkazy zo súboru
+    spojenie.close()

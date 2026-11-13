@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Používatelia</h1>
+  <p>Túto stránku vidí len administrátor. Môže tu zmeniť rolu komukoľvek okrem seba.</p>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Meno</th><th>Registrácia</th><th>Rola</th></tr>
+      </thead>
+      <tbody>
+        {% for p in pouzivatelia %}
+          <tr>
+            <td>{{ p.meno }}</td>
+            <td>{{ p.datum_registracie }}</td>
+            <td>
+              <form method="post" class="d-flex gap-2">
+                <input type="hidden" name="pouzivatel_id" value="{{ p.id }}">
+                <select class="form-select form-select-sm w-auto" name="rola" aria-label="Rola">
+                  {% for kod, nazov in roly.items() %}
+                    <option value="{{ kod }}" {% if p.rola == kod %}selected{% endif %}>{{ nazov }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-primary">Uložiť</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
