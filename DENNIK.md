@@ -28,3 +28,10 @@
   Našli sme laboratórne dáta FootNet (silomer) na trénovanie modelu vo fáze 4.
 - Čo som sa naučil:
 - Čo nefungovalo a ako som to vyriešil:
+
+## 18. 11. 2026 – Fáza 4, časť 1: model kontaktu so zemou
+- Čo som robil: stiahli sme laboratórne dáta FootNet (80 bežcov, silomer), natrénovali Random Forest, ktorý podľa
+  3 čísel z kostry spozná, či je noha na zemi. Na 23 bežcoch, ktorých model nevidel, sa mýli o 6 až 10 ms,
+  pravidlo z fázy 3 meralo odraz o 50 ms neskôr. Model funguje od 25 do 240 fps aj pri kamere, ktorá sa hýbe.
+- Čo som sa naučil:
+- Čo nefungovalo a ako som to vyriešil:

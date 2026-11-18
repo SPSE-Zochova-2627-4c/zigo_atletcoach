@@ -27,7 +27,7 @@ Predchádzajúca verzia projektu je vo vetve `stara-verzia`.
 | 1 | Registrácia, prihlásenie, 4 úrovne prístupu, databáza | #8, #9 | november | hotovo |
 | 2 | Zverenci, výsledky z pretekov, osobné rekordy, úprava výsledku | #13, #3 | november | hotovo |
 | 3 | Analýza videa: kostra bežca, kroky, uhly, hodnotenie techniky | #10 | november | hotovo |
-| 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | december – február | |
+| 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu hotový, prekážky prebiehajú |
 | 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | marec | |
 | 6 | Stopky s virtuálnou fotobunkou, import z World Athletics | #12, #14 | marec | |
 | 7 | Automatické testy na GitHube, nasadenie s HTTPS, zálohy | #18, #1, #2 | apríl | |
@@ -94,6 +94,8 @@ Video musí byť natočené z boku a kamera sa nesmie hýbať (statív). Analýz
 | `kostra.py` | číta video (OpenCV), na každej snímke nájde kostru bežca (MediaPipe) a uloží obrázky dopadov |
 | `kroky.py` | z bodov kostry nájde dopady a odrazy, vypočíta kroky, rýchlosť a uhly (bez videa, dá sa testovať) |
 | `technika.py` | pásma z literatúry a hodnotenie techniky |
+| `model_kontakt.joblib` | natrénovaný model „noha na zemi / vo vzduchu“ |
+| `trenovanie/` | trénovací skript, výsledky a malá vzorka testovacích krokov |
 | `schema.sql` | návrh databázy (tabuľky) |
 | `templates/` | HTML šablóny (Jinja), `base.html` je spoločný rám s menu |
 | `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile |
@@ -124,9 +126,11 @@ príkazov cez `?`, takže nikto nemôže cez formulár podstrčiť vlastný SQL 
 
 1. **Kostra.** OpenCV číta video snímku po snímke. MediaPipe Pose (model `pose_landmarker_full`, stiahne sa sám pri
    prvej analýze) na každej snímke nájde 33 bodov tela, napríklad bedrá, kolená, členky, päty a špičky.
-2. **Dopad a odraz.** Kamera stojí, takže chodidlo na zemi sa v obraze nehýbe, kým bežec beží ďalej. Appka
-   vyhladí pohyb bodov (kĺzavý priemer) a pre každú snímku porovná rýchlosť chodidla s rýchlosťou panvy. Chodidlo,
-   ktoré je pomalšie ako polovica rýchlosti bežca, je na zemi. Prvá snímka na zemi je dopad, posledná je odraz.
+2. **Dopad a odraz.** Chodidlo na zemi stojí, takže voči panve ide dozadu rýchlosťou bežca. Appka vyhladí pohyb
+   bodov (kĺzavý priemer) a pre každú snímku spočíta 3 čísla: rýchlosť chodidla a členka dopredu voči panve
+   a rýchlosť chodidla hore, vydelené rýchlosťou bežca. Či je noha na zemi, rozhodne natrénovaný model
+   (pozri nižšie). Prvá snímka na zemi je dopad, posledná je odraz. Keďže sa všetko meria voči panve, dopady
+   nájde aj vtedy, keď kamera sleduje bežca.
 3. **Časy.** Kontakt = počet snímok na zemi / fps. Let = čas od odrazu po dopad druhej nohy. Frekvencia =
    1 / čas od dopadu po dopad druhej nohy.
 4. **Dĺžky.** Mierka obrazu sa vypočíta z výšky bežca: stehno a holeň majú spolu asi 49 % výšky človeka
@@ -137,8 +141,42 @@ príkazov cez `?`, takže nikto nemôže cez formulár podstrčiť vlastný SQL 
 6. **Hodnotenie** porovná priemery s pásmami pre beh v plnej rýchlosti (Mann; Haugen a kol. 2019;
    Weyand a kol. 2000).
 
-Body kostry z každej analýzy sa uložia do `data/analyzy`, lebo budú vstupom na trénovanie modelu vo fáze 4.
+Body kostry z každej analýzy sa uložia do `data/analyzy`, aby sa model dal neskôr doučiť aj na vlastných videách.
 Nahraté videá sú v `data/videa`. Priečinok `data/` sa do Gitu neukladá.
+
+### Model kontaktu so zemou (trénovanie na dátach)
+
+Prvá verzia appky (fáza 3) určovala dopad a odraz pravidlom „chodidlo je pomalšie ako polovica rýchlosti bežca“.
+Prah 0,5 bol odhad. Teraz to rozhoduje model, ktorý sa to naučil z laboratórnych meraní:
+
+- **Dáta:** FootNet (Rivadulla a kol., PLOS ONE 2021, licencia GNU LGPL 3.0, https://doi.org/10.15125/BATH-00965).
+  80 bežcov na bežeckom páse, 33 704 krokov, 2,5 až 5 m/s, rôzne sklony a topánky. Kinematika z kamier
+  150 až 200 Hz a silomer v páse. Pri každej snímke je známe, či je noha na zemi (sila nad 50 N).
+- **Príznaky:** tie isté 3 čísla, aké appka počíta z kostry. Bežec stojí na páse na mieste, takže rýchlosť
+  v laboratóriu = rýchlosť voči panve. Rýchlosť bežca je rýchlosť pásu.
+- **Rozšírenie dát:** každý laboratórny krok je prepočítaný tak, ako keby ho natočila kamera s 25, 30, 50, 60,
+  100, 120 a 240 fps, aby model fungoval pri spomalenom aj obyčajnom videe.
+- **Model:** Random Forest (scikit-learn): 60 rozhodovacích stromov, každý sa pýta otázky typu „je rýchlosť
+  chodidla menšia ako −0,8?“ a výsledok je väčšinové hlasovanie stromov.
+- **Poctivý test:** 30 % bežcov (23) je odložených. Model ich pri učení nevidel, na nich sa meria chyba.
+
+| fps | Metóda | Dopad: priemer / RMSE | Odraz: priemer / RMSE | Kontakt: priemer / RMSE |
+|---|---|---|---|---|
+| 240 | Pravidlo z fázy 3 | −12 / 15 ms | +54 / 58 ms | +66 / 70 ms |
+| 240 | **Model** | **−2 / 7 ms** | **−1 / 9 ms** | **+1 / 10 ms** |
+| 30 | Pravidlo z fázy 3 | −10 / 19 ms | +51 / 58 ms | +62 / 69 ms |
+| 30 | **Model** | **0 / 12 ms** | **0 / 16 ms** | **0 / 19 ms** |
+
+Pravidlo meria odraz systematicky o vyše 50 ms neskôr, lebo chodidlo po odraze ešte chvíľu ide dozadu. Model nemá
+systematickú chybu a jeho typická chyba je menšia ako jedna snímka videa. Pôvodná neurónová sieť FootNet mala
+5 ms pri dopade a 6 ms pri odraze, takže jednoduchý Random Forest je blízko. Všetky čísla sú v `trenovanie/vysledky.md`.
+
+Model sa natrénuje znova príkazom (trvá asi minútu):
+
+    python trenovanie/trenuj_kontakt.py ~/Downloads/FootNet_data
+
+Súbory `*_dataset.npy` obsahujú pickle, ktorý by pri otvorení mohol spustiť cudzí kód. Skript ich preto číta
+obmedzeným čítačom, ktorý pustí len polia NumPy.
 
 ### Prihlásenie
 
@@ -177,16 +215,17 @@ Pribudne vo fáze 7.
 - Obrázky dopadov sa posielajú len cez stránku, ktorá kontroluje prístup, nie ako verejné súbory.
 - Analýza beží priamo počas odoslania formulára, takže stránka sa načítava, kým analýza neskončí (pri spomalenom
   videe desiatky sekúnd).
-- Pravidlo pre dopad a odraz potrebuje kameru na statíve. Pri kamere, ktorá sleduje bežca, nefunguje.
-- Na umelom behu so známym kontaktom 100 ms pravidlo namerá okolo 90 ms (240 fps) a okolo 80 ms (30 fps):
-  vyhladenie posúva hranice kontaktu. Pri 30 fps trvá jedna snímka 33 ms, preto je meranie len orientačné.
-  Toto má zlepšiť natrénovaný model vo fáze 4.
+- Dopady a odrazy appka nájde aj pri kamere, ktorá sleduje bežca. Dĺžka kroku a rýchlosť v metroch však
+  potrebujú kameru na statíve.
+- Model sa učil na behu po páse rýchlosťou 2,5 až 5 m/s. Šprint (8 až 10 m/s) v dátach nie je, preto ho treba
+  overiť na vlastných videách s ručne označenými dopadmi.
+- Pri 25 až 30 fps trvá jedna snímka 33 až 40 ms, preto je dĺžka kontaktu len orientačná.
 
 ## 6. Testy
 
     pytest
 
-V `test_app.py` a `test_kroky.py` je 23 testov:
+V `test_app.py` a `test_kroky.py` je 26 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -197,6 +236,8 @@ V `test_app.py` a `test_kroky.py` je 23 testov:
 - **Fáza 3:** na umelom behu (známy kontakt 100 ms, let 120 ms, krok 220 ms) appka nájde dopady, nohy sa striedajú,
   sedí kontakt, let, frekvencia a dĺžka kroku; uhol, hodnotenie techniky, nahratie videa (skutočná analýza je
   v teste nahradená falošnou) a odmietnutie súboru, ktorý nie je video.
+- **Fáza 4:** model spozná zem a vzduch, na 104 skutočných krokoch bežcov, ktorých pri učení nevidel, má typickú
+  chybu dopadu aj odrazu pod 15 ms (240 fps) a pod 30 ms (30 fps), pohyb kamery výsledok nezmení.
 
 Každý test má vlastnú prázdnu databázu.
 
@@ -208,5 +249,6 @@ Každý test má vlastnú prázdnu databázu.
 | Databáza | SQLite cez modul `sqlite3`, ktorý je priamo v Pythone |
 | Vzhľad | Bootstrap 5.3, uložený v `static/` (funguje aj bez internetu) |
 | Počítačové videnie | MediaPipe 1.2.3 (Pose Landmarker, 33 bodov kostry), OpenCV (čítanie videa, kreslenie kostry) |
+| Strojové učenie | scikit-learn 1.9 (Random Forest), dáta FootNet (80 bežcov, silomer) |
 | Testy | pytest |
 | Nástroje | Git a GitHub, VS Code |
