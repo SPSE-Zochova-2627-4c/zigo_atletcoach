@@ -20,3 +20,11 @@
   dátumy po slovensky a 9 nových testov (issues #13 a #3).
 - Čo som sa naučil:
 - Čo nefungovalo a ako som to vyriešil:
+
+## 18. 11. 2026 – Fáza 3: analýza videa
+- Čo som robil: nahratie videa, kostra bežca z MediaPipe (`kostra.py`), dopady a odrazy podľa rýchlosti chodidla
+  voči panve, kontakt, let, frekvencia, dĺžka kroku, rýchlosť a uhly (`kroky.py`), hodnotenie podľa pásiem
+  z literatúry (`technika.py`), obrázky dopadov s kostrou a 6 nových testov na umelom behu (issue #10).
+  Našli sme laboratórne dáta FootNet (silomer) na trénovanie modelu vo fáze 4.
+- Čo som sa naučil:
+- Čo nefungovalo a ako som to vyriešil:

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Analýza behu: {{ zverenec.meno }}</h1>
+  <p class="text-body-secondary">{{ analyza.nazov }}, {{ analyza.datum | datum }}, {{ v.fps }} fps,
+    {{ v.kroky | length }} dopadov</p>
+
+  <h2 class="h4 mt-4">Hodnotenie techniky</h2>
+  <p class="text-body-secondary">Pásma platia pre beh v plnej rýchlosti, nie pre štart a rozbeh.</p>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Veličina</th><th>Priemer</th><th>Dobré pásmo</th><th>Hodnotenie</th></tr></thead>
+      <tbody>
+        {% for r in hodnotenie %}
+          <tr>
+            <td>{{ r.nazov }}</td>
+            <td class="text-nowrap">{{ r.hodnota }}{{ r.jednotka }}</td>
+            <td class="text-nowrap">{{ r.pasmo }}</td>
+            <td>
+              {% if r.ok %}<span class="badge text-bg-success">v poriadku</span>
+              {% elif r.ok is none %}–
+              {% else %}<span class="badge text-bg-warning">pozor</span> {{ r.tip }}{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="h4 mt-4">Dopady s kostrou</h2>
+  <div class="row g-3">
+    {% for k in v.kroky[:8] %}
+      <div class="col-6 col-md-4 col-lg-3">
+        <figure class="figure">
+          <img class="figure-img img-fluid rounded" src="{{ url_for('snimka', analyza_id=analyza.id, cislo=k.dopad) }}"
+               alt="Dopad {{ loop.index }}, {{ k.noha }} noha">
+          <figcaption class="figure-caption">{{ loop.index }}. dopad, {{ k.noha }} noha: koleno {{ k.koleno }}°,
+            holeň {{ k.holen }}°, trup {{ k.trup }}°</figcaption>
+        </figure>
+      </div>
+    {% endfor %}
+  </div>
+
+  <h2 class="h4 mt-4">Všetky kroky</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr><th>#</th><th>Noha</th><th>Dopad (s)</th><th>Kontakt (ms)</th><th>Let (ms)</th><th>Dĺžka (m)</th>
+          <th>Rýchlosť (m/s)</th><th>Koleno</th><th>Holeň</th><th>Trup</th></tr>
+      </thead>
+      <tbody>
+        {% for k in v.kroky %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ k.noha }}</td>
+            <td>{{ "%.3f" | format(k.dopad / v.fps) }}</td>
+            <td>{{ k.kontakt_ms }}</td>
+            <td>{{ k.let_ms }}</td>
+            <td>{{ k.dlzka_m }}</td>
+            <td>{{ k.rychlost }}</td>
+            <td>{{ k.koleno }}°</td>
+            <td>{{ k.holen }}°</td>
+            <td>{{ k.trup }}°</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="text-body-secondary small">Prázdne políčko znamená, že medzi dvoma dopadmi chýba dopad druhej nohy,
+    a preto sa let, dĺžka a rýchlosť tohto kroku nedali vypočítať.</p>
+{% endblock %}

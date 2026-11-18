@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Analýza videa</h1>
+  <p class="col-lg-8">Nahraj video behu. Appka nájde kostru bežca, dopady a odrazy chodidiel a vypočíta kontakt so zemou,
+    let, frekvenciu, dĺžku kroku, rýchlosť a uhly v kĺboch.</p>
+
+  {% if zverenci %}
+    <form method="post" enctype="multipart/form-data" class="col-md-8 col-lg-6">
+      <div class="mb-3">
+        <label class="form-label" for="zverenec_id">Bežec</label>
+        <select class="form-select" id="zverenec_id" name="zverenec_id">
+          {% for z in zverenci %}<option value="{{ z.id }}">{{ z.meno }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="video">Video</label>
+        <input class="form-control" id="video" name="video" type="file" accept="video/*" required>
+      </div>
+      <div class="row">
+        <div class="col mb-3">
+          <label class="form-label" for="vyska_cm">Výška bežca (cm)</label>
+          <input class="form-control" id="vyska_cm" name="vyska_cm" inputmode="numeric" placeholder="182" required>
+        </div>
+        <div class="col mb-3">
+          <label class="form-label" for="fps">Fps pri natáčaní (nepovinné)</label>
+          <input class="form-control" id="fps" name="fps" inputmode="numeric" placeholder="napríklad 240">
+        </div>
+      </div>
+      <button class="btn btn-primary">Analyzovať</button>
+      <p class="form-text">Analýza trvá od pár sekúnd po minútu, nezatváraj stránku. Pri prvej analýze appka stiahne aj
+        model kostry (asi 9 MB).</p>
+    </form>
+  {% else %}
+    <p>Zatiaľ nemáš žiadneho potvrdeného zverenca. Pridaj si ho na stránke <a href="{{ url_for('zverenci') }}">Zverenci</a>.</p>
+  {% endif %}
+
+  <h2 class="h5 mt-4">Ako natočiť video</h2>
+  <ul class="col-lg-8">
+    <li>Z boku, kolmo na dráhu, mobil na statíve. Kamera sa počas behu nesmie hýbať.</li>
+    <li>Spomalene (slow-motion 120 alebo 240 fps). Ak telefón uloží video ako obyčajných 30 fps, napíš do políčka
+      fps skutočnú hodnotu.</li>
+    <li>V zábere celé telo a aspoň 4 kroky, jeden bežec, beh v plnej rýchlosti (napríklad letmý úsek).</li>
+  </ul>
+{% endblock %}

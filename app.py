@@ -1,15 +1,24 @@
 # AtletCoach – hlavný súbor appky. Spustíš ho príkazom: python app.py
+import json
 import os
+import uuid
 from datetime import date
 
-from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, send_from_directory, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from casy import DISCIPLINY, cas_na_sekundy, datum_sk, sekundy_na_cas
 from databaza import sql, vytvor_tabulky
+from kostra import analyzuj_video
+from technika import ohodnot
+
+VIDEA = os.path.join("data", "videa")              # sem sa ukladajú nahraté videá
+ANALYZY = os.path.join("data", "analyzy")          # obrázky dopadov a body kostry z každej analýzy
+PRIPONY = (".mp4", ".mov", ".m4v", ".avi", ".webm", ".mkv", ".ogv", ".mpg")
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "len-na-skusanie")  # kľúč, ktorým sa podpisuje cookie s prihlásením
+app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024               # video môže mať najviac 500 MB
 app.jinja_env.filters["cas"] = sekundy_na_cas                       # v šablóne: {{ 112.3 | cas }} ukáže 1:52.30
 app.jinja_env.filters["datum"] = datum_sk                          # v šablóne: {{ "2026-06-14" | datum }} ukáže 14. 6. 2026
 
@@ -223,8 +232,9 @@ def zverenec(zverenec_id):
         ORDER BY najlepsi
     """, (zverenec_id,))                         # osobný rekord = najlepší (najmenší) čas v každej disciplíne
     vysledky = sql("SELECT * FROM vysledok WHERE zverenec_id = ? ORDER BY datum DESC", (zverenec_id,))
+    analyzy = sql("SELECT id, nazov, datum FROM analyza WHERE zverenec_id = ? ORDER BY id DESC", (zverenec_id,))
     return render_template("zverenec.html", zverenec=najdeni[0], rekordy=rekordy, vysledky=vysledky,
-                           discipliny=DISCIPLINY, dnes=date.today().isoformat())
+                           analyzy=analyzy, discipliny=DISCIPLINY, dnes=date.today().isoformat())
 
 
 def najdi_vysledok(vysledok_id, ja):
@@ -260,6 +270,86 @@ def zmazat_vysledok(vysledok_id):
     return redirect(url_for("zverenec", zverenec_id=vysledok["zverenec_id"]))
 
 
+# ---------- Analýza videa ----------
+
+def zverenci_pre(ja):
+    """Komu smie prihlásený nahrať video: zverenec sebe, tréner potvrdeným zverencom, administrátor všetkým."""
+    if ja["rola"] == "zverenec":
+        return [ja]
+    if ja["rola"] == "trener":
+        return sql("""
+            SELECT pouzivatel.*
+            FROM trener_zverenec
+            JOIN pouzivatel ON pouzivatel.id = trener_zverenec.zverenec_id
+            WHERE trener_zverenec.trener_id = ? AND trener_zverenec.potvrdene = 1
+            ORDER BY pouzivatel.meno
+        """, (ja["id"],))
+    return sql("SELECT * FROM pouzivatel WHERE rola = 'zverenec' ORDER BY meno")
+
+
+@app.route("/video", methods=["GET", "POST"])
+def video():
+    ja = len_pre("zverenec", "trener", "admin")
+    if request.method == "POST":
+        subor = request.files.get("video")
+        zverenec_id = int(request.form["zverenec_id"])
+        vyska_cm = request.form["vyska_cm"].strip()
+        fps = request.form["fps"].strip()
+        pripona = os.path.splitext(subor.filename)[1].lower() if subor else ""   # napr. ".mp4"
+        if not moze_vidiet(ja, zverenec_id):
+            abort(403)
+        if pripona not in PRIPONY:
+            flash("Vyber video (mp4, mov, avi, webm…).")
+        elif not vyska_cm.isdigit() or not 100 <= int(vyska_cm) <= 230:
+            flash("Výšku bežca napíš v centimetroch, napríklad 182.")
+        elif fps and not fps.isdigit():
+            flash("Fps napíš ako celé číslo, napríklad 240, alebo políčko nechaj prázdne.")
+        else:
+            kod = uuid.uuid4().hex[:12]                      # náhodný názov, aby sa súbory neprepísali
+            os.makedirs(VIDEA, exist_ok=True)
+            cesta = os.path.join(VIDEA, kod + pripona)
+            subor.save(cesta)
+            try:
+                vysledok = analyzuj_video(cesta, int(fps) if fps else None, int(vyska_cm), ANALYZY, kod)
+            except Exception as chyba:                       # napríklad bežca na videu nenašiel
+                os.remove(cesta)
+                flash(f"Analýza sa nepodarila: {chyba}")
+                return redirect(url_for("video"))
+            sql("INSERT INTO analyza (zverenec_id, kod, nazov, vysledok) VALUES (?, ?, ?, ?)",
+                (zverenec_id, kod, subor.filename, json.dumps(vysledok)))   # výsledok uložíme ako JSON text
+            analyza_id = sql("SELECT id FROM analyza WHERE kod = ?", (kod,))[0]["id"]
+            return redirect(url_for("analyza", analyza_id=analyza_id))
+    return render_template("video.html", zverenci=zverenci_pre(ja))
+
+
+def najdi_analyzu(analyza_id, ja):
+    """Nájde analýzu. Ak neexistuje, zastaví stránku chybou 404, ak naň nemáš právo, chybou 403."""
+    najdene = sql("SELECT * FROM analyza WHERE id = ?", (analyza_id,))
+    if not najdene:
+        abort(404)
+    if not moze_vidiet(ja, najdene[0]["zverenec_id"]):
+        abort(403)
+    return najdene[0]
+
+
+@app.route("/analyza/<int:analyza_id>")
+def analyza(analyza_id):
+    ja = len_pre("zverenec", "trener", "admin")
+    zaznam = najdi_analyzu(analyza_id, ja)
+    vysledok = json.loads(zaznam["vysledok"])          # JSON text späť na slovník
+    zverenec = sql("SELECT * FROM pouzivatel WHERE id = ?", (zaznam["zverenec_id"],))[0]
+    return render_template("analyza.html", analyza=zaznam, zverenec=zverenec, v=vysledok,
+                           hodnotenie=ohodnot(vysledok["priemer"]))
+
+
+@app.route("/snimka/<int:analyza_id>/<int:cislo>")
+def snimka(analyza_id, cislo):
+    """Obrázok dopadu s kostrou. Dostane ho len ten, kto smie vidieť analýzu."""
+    ja = len_pre("zverenec", "trener", "admin")
+    zaznam = najdi_analyzu(analyza_id, ja)
+    return send_from_directory(ANALYZY, f"{zaznam['kod']}_{cislo}.jpg")
+
+
 # ---------- Administrátor ----------
 
 @app.route("/admin", methods=["GET", "POST"])
@@ -289,6 +379,12 @@ def zakazane(chyba):
 @app.errorhandler(404)
 def nenajdene(chyba):
     return render_template("404.html"), 404
+
+
+@app.errorhandler(413)
+def prilis_velke(chyba):
+    flash("Video je príliš veľké, najviac 500 MB.")
+    return redirect(url_for("video"))
 
 
 if __name__ == "__main__":

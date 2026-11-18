@@ -72,4 +72,15 @@
   {% else %}
     <p>Zatiaľ žiadne výsledky.</p>
   {% endif %}
+
+  <h2 class="h4 mt-4">Analýzy videa</h2>
+  {% if analyzy %}
+    <ul>
+      {% for a in analyzy %}
+        <li><a href="{{ url_for('analyza', analyza_id=a.id) }}">{{ a.datum | datum }}: {{ a.nazov }}</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Zatiaľ žiadne. <a href="{{ url_for('video') }}">Nahraj video behu</a>.</p>
+  {% endif %}
 {% endblock %}

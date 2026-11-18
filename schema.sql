@@ -26,3 +26,13 @@ CREATE TABLE IF NOT EXISTS vysledok (
     datum       TEXT NOT NULL,                               -- napríklad 2026-06-14
     preteky     TEXT                                         -- názov pretekov, nepovinné
 );
+
+-- Analýzy videa. Číselné výsledky sú uložené ako JSON text, obrázky a body kostry v priečinku data/analyzy.
+CREATE TABLE IF NOT EXISTS analyza (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    zverenec_id INTEGER NOT NULL REFERENCES pouzivatel(id),         -- koho beh je na videu
+    kod         TEXT NOT NULL UNIQUE,                               -- náhodný názov súborov tejto analýzy
+    nazov       TEXT NOT NULL,                                      -- pôvodný názov videa
+    datum       TEXT NOT NULL DEFAULT (date('now', 'localtime')),
+    vysledok    TEXT NOT NULL                                       -- výsledky (kroky, priemery) ako JSON
+);
