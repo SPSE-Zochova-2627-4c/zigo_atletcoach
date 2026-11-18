@@ -3,6 +3,7 @@ import pytest
 
 import databaza
 from app import app
+from casy import cas_na_sekundy, datum_sk, sekundy_na_cas
 
 
 @pytest.fixture
@@ -73,3 +74,109 @@ def test_nikto_sa_nezaregistruje_ako_admin(klient):
     registruj(klient, "hacker", rola="admin")
     riadok = databaza.sql("SELECT rola FROM pouzivatel WHERE meno = 'hacker'")[0]
     assert riadok["rola"] == "zverenec"
+
+
+# ---------- Fáza 2: zverenci, výsledky a osobné rekordy ----------
+
+def jano_id():
+    return databaza.sql("SELECT id FROM pouzivatel WHERE meno = 'jano'")[0]["id"]
+
+
+def pridaj_vysledok(klient, cas, disciplina="400 m"):
+    return klient.post(f"/zverenec/{jano_id()}",
+                       data={"disciplina": disciplina, "cas": cas, "datum": "2026-06-14", "preteky": "MSR"})
+
+
+def test_prevod_casov():
+    assert cas_na_sekundy("47.40") == 47.4
+    assert cas_na_sekundy("47,40") == 47.4
+    assert cas_na_sekundy("1:52.30") == 112.3
+    assert cas_na_sekundy("rýchlo") is None
+    assert cas_na_sekundy("0") is None
+    assert sekundy_na_cas(47.4) == "47.40"
+    assert sekundy_na_cas(112.3) == "1:52.30"
+    assert sekundy_na_cas(62.05) == "1:02.05"
+    assert datum_sk("2026-06-14") == "14. 6. 2026"
+
+
+def test_trener_vidi_zverenca_az_po_potvrdeni(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "kovac", rola="trener")
+    registruj(klient, "jano")
+    prihlas(klient, "kovac")
+    klient.post("/zverenci", data={"meno": "jano"})              # tréner pošle žiadosť
+    assert klient.get(f"/zverenec/{jano_id()}").status_code == 403
+    prihlas(klient, "jano")
+    klient.post("/prijat-trenera")                               # zverenec ju potvrdí
+    prihlas(klient, "kovac")
+    assert klient.get(f"/zverenec/{jano_id()}").status_code == 200
+
+
+def test_zverenec_moze_odmietnut_trenera(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "kovac", rola="trener")
+    registruj(klient, "jano")
+    prihlas(klient, "kovac")
+    klient.post("/zverenci", data={"meno": "jano"})
+    prihlas(klient, "jano")
+    klient.post(f"/odpojit/{jano_id()}")
+    assert databaza.sql("SELECT id FROM trener_zverenec") == []
+
+
+def test_zverenec_nevidi_ineho_zverenca(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    registruj(klient, "fero")
+    prihlas(klient, "fero")
+    assert klient.get(f"/zverenec/{jano_id()}").status_code == 403
+
+
+def test_admin_vidi_vsetkych_zverencov(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "tomas")
+    assert "jano" in klient.get("/zverenci").text
+
+
+def test_osobny_rekord_je_najlepsi_cas(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    for cas in ["48.10", "47.40", "49.00"]:
+        pridaj_vysledok(klient, cas)
+    rekord = databaza.sql("SELECT MIN(cas) AS najlepsi FROM vysledok")[0]["najlepsi"]
+    assert rekord == 47.4
+    assert "47.40" in klient.get(f"/zverenec/{jano_id()}").text
+
+
+def test_zly_cas_sa_neulozi(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    pridaj_vysledok(klient, "rýchlo")
+    assert databaza.sql("SELECT id FROM vysledok") == []
+
+
+def test_uprava_a_zmazanie_vysledku(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    pridaj_vysledok(klient, "48.10")
+    vysledok_id = databaza.sql("SELECT id FROM vysledok")[0]["id"]
+    klient.post(f"/vysledok/{vysledok_id}",
+                data={"disciplina": "400 m", "cas": "47.95", "datum": "2026-06-14", "preteky": "MSR"})
+    assert databaza.sql("SELECT cas FROM vysledok")[0]["cas"] == 47.95
+    klient.post(f"/vysledok/{vysledok_id}/zmazat")
+    assert databaza.sql("SELECT id FROM vysledok") == []
+
+
+def test_cudzi_vysledok_sa_neda_zmazat(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    registruj(klient, "fero")
+    prihlas(klient, "jano")
+    pridaj_vysledok(klient, "11.20", disciplina="100 m")
+    vysledok_id = databaza.sql("SELECT id FROM vysledok")[0]["id"]
+    prihlas(klient, "fero")
+    assert klient.post(f"/vysledok/{vysledok_id}/zmazat").status_code == 403
+    assert len(databaza.sql("SELECT id FROM vysledok")) == 1

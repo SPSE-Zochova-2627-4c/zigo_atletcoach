@@ -4,6 +4,28 @@
   <table class="table w-auto">
     <tr><th>Meno</th><td>{{ ja.meno }}</td></tr>
     <tr><th>Rola</th><td>{{ roly[ja.rola] }}</td></tr>
-    <tr><th>Registrácia</th><td>{{ ja.datum_registracie }}</td></tr>
+    <tr><th>Registrácia</th><td>{{ ja.datum_registracie | datum }}</td></tr>
   </table>
+
+  {% if ja.rola == 'zverenec' %}
+    <h2 class="h4 mt-4">Môj tréner</h2>
+    {% if trener and trener.potvrdene %}
+      <p>Tvoj tréner je <strong>{{ trener.meno }}</strong>. Vidí tvoje výsledky a môže ich upravovať.</p>
+      <form method="post" action="{{ url_for('odpojit', zverenec_id=ja.id) }}">
+        <button class="btn btn-sm btn-outline-danger">Odpojiť sa od trénera</button>
+      </form>
+    {% elif trener %}
+      <p>Tréner <strong>{{ trener.meno }}</strong> ťa chce pridať medzi svojich zverencov.</p>
+      <div class="d-flex gap-2">
+        <form method="post" action="{{ url_for('prijat_trenera') }}">
+          <button class="btn btn-sm btn-primary">Prijať</button>
+        </form>
+        <form method="post" action="{{ url_for('odpojit', zverenec_id=ja.id) }}">
+          <button class="btn btn-sm btn-outline-secondary">Odmietnuť</button>
+        </form>
+      </div>
+    {% else %}
+      <p>Zatiaľ nemáš trénera. Povedz trénerovi svoje používateľské meno <strong>{{ ja.meno }}</strong>, pošle ti žiadosť.</p>
+    {% endif %}
+  {% endif %}
 {% endblock %}

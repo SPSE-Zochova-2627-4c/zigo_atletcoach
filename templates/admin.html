@@ -11,7 +11,7 @@
         {% for p in pouzivatelia %}
           <tr>
             <td>{{ p.meno }}</td>
-            <td>{{ p.datum_registracie }}</td>
+            <td>{{ p.datum_registracie | datum }}</td>
             <td>
               <form method="post" class="d-flex gap-2">
                 <input type="hidden" name="pouzivatel_id" value="{{ p.id }}">

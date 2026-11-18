@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block obsah %}
+  {% if zverenec.id == ja.id %}
+    <h1>Moje výsledky</h1>
+  {% else %}
+    <h1>{{ zverenec.meno }}</h1>
+  {% endif %}
+
+  <h2 class="h4 mt-4">Osobné rekordy</h2>
+  {% if rekordy %}
+    <table class="table w-auto">
+      <thead><tr><th>Disciplína</th><th>Najlepší čas</th></tr></thead>
+      <tbody>
+        {% for r in rekordy %}
+          <tr><td>{{ r.disciplina }}</td><td>{{ r.najlepsi | cas }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Osobné rekordy sa ukážu po prvom výsledku.</p>
+  {% endif %}
+
+  <h2 class="h4 mt-4">Pridať výsledok</h2>
+  <form method="post" class="row g-2 align-items-end">
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label" for="disciplina">Disciplína</label>
+      <select class="form-select" id="disciplina" name="disciplina">
+        {% for d in discipliny %}<option>{{ d }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label" for="cas">Čas</label>
+      <input class="form-control" id="cas" name="cas" placeholder="47.40 alebo 1:52.30" required>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label" for="datum">Dátum</label>
+      <input class="form-control" id="datum" name="datum" type="date" value="{{ dnes }}" required>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <label class="form-label" for="preteky">Preteky (nepovinné)</label>
+      <input class="form-control" id="preteky" name="preteky">
+    </div>
+    <div class="col-lg-2">
+      <button class="btn btn-primary w-100">Pridať</button>
+    </div>
+  </form>
+
+  <h2 class="h4 mt-4">Všetky výsledky</h2>
+  {% if vysledky %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Dátum</th><th>Disciplína</th><th>Čas</th><th>Preteky</th><th></th></tr></thead>
+        <tbody>
+          {% for v in vysledky %}
+            <tr>
+              <td class="text-nowrap">{{ v.datum | datum }}</td>
+              <td>{{ v.disciplina }}</td>
+              <td>{{ v.cas | cas }}</td>
+              <td>{{ v.preteky }}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('upravit_vysledok', vysledok_id=v.id) }}">Upraviť</a>
+                <form method="post" action="{{ url_for('zmazat_vysledok', vysledok_id=v.id) }}" class="d-inline"
+                      onsubmit="return confirm('Naozaj zmazať tento výsledok?')">
+                  <button class="btn btn-sm btn-outline-danger">Zmazať</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Zatiaľ žiadne výsledky.</p>
+  {% endif %}
+{% endblock %}

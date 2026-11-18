@@ -16,8 +16,8 @@
       </button>
       <div class="collapse navbar-collapse" id="menu">
         <ul class="navbar-nav me-auto">
-          {% if ja %}
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('profil') }}">Profil</a></li>
+          {% if ja and ja.rola == 'zverenec' %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('zverenec', zverenec_id=ja.id) }}">Moje výsledky</a></li>
           {% endif %}
           {% if ja and ja.rola in ['trener', 'admin'] %}
             <li class="nav-item"><a class="nav-link" href="{{ url_for('zverenci') }}">Zverenci</a></li>
@@ -25,10 +25,13 @@
           {% if ja and ja.rola == 'admin' %}
             <li class="nav-item"><a class="nav-link" href="{{ url_for('admin') }}">Používatelia</a></li>
           {% endif %}
+          {% if ja %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('profil') }}">Profil</a></li>
+          {% endif %}
         </ul>
         <ul class="navbar-nav">
           {% if ja %}
-            <li class="nav-item"><span class="navbar-text me-3">{{ ja.meno }} ({{ roly[ja.rola] }})</span></li>
+            <li class="nav-item"><span class="navbar-text d-block me-3">{{ ja.meno }} ({{ roly[ja.rola] }})</span></li>
             <li class="nav-item"><a class="nav-link" href="{{ url_for('odhlasenie') }}">Odhlásiť sa</a></li>
           {% else %}
             <li class="nav-item"><a class="nav-link" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a></li>

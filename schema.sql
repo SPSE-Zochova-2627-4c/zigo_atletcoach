@@ -8,3 +8,21 @@ CREATE TABLE IF NOT EXISTS pouzivatel (
     rola              TEXT NOT NULL,                                    -- zverenec, trener alebo admin
     datum_registracie TEXT NOT NULL DEFAULT (date('now', 'localtime'))  -- napríklad 2026-11-13
 );
+
+-- Ktorý tréner trénuje ktorého zverenca. Zverenec má najviac jedného trénera (UNIQUE).
+CREATE TABLE IF NOT EXISTS trener_zverenec (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    trener_id   INTEGER NOT NULL REFERENCES pouzivatel(id),         -- kto trénuje
+    zverenec_id INTEGER NOT NULL UNIQUE REFERENCES pouzivatel(id),  -- koho trénuje
+    potvrdene   INTEGER NOT NULL DEFAULT 0                          -- 0 = čaká na potvrdenie zverenca, 1 = potvrdené
+);
+
+-- Výsledky z pretekov. Čas je v sekundách (1:52.30 = 112.3), aby sa dal porovnávať a hľadať najlepší.
+CREATE TABLE IF NOT EXISTS vysledok (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    zverenec_id INTEGER NOT NULL REFERENCES pouzivatel(id),  -- komu výsledok patrí
+    disciplina  TEXT NOT NULL,                               -- napríklad 400 m
+    cas         REAL NOT NULL,                               -- v sekundách, napríklad 47.4
+    datum       TEXT NOT NULL,                               -- napríklad 2026-06-14
+    preteky     TEXT                                         -- názov pretekov, nepovinné
+);

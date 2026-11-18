@@ -25,7 +25,7 @@ Predchádzajúca verzia projektu je vo vetve `stara-verzia`.
 |---|---|---|---|---|
 | 0 | Prvá stránka vo Flasku, Git, spúšťač | – | november | hotovo |
 | 1 | Registrácia, prihlásenie, 4 úrovne prístupu, databáza | #8, #9 | november | hotovo |
-| 2 | Zverenci, výsledky z pretekov, osobné rekordy, úprava výsledku | #13, #3 | november – december | |
+| 2 | Zverenci, výsledky z pretekov, osobné rekordy, úprava výsledku | #13, #3 | november | hotovo |
 | 3 | Analýza videa: kostra bežca, kroky, uhly, hodnotenie techniky | #10 | december | |
 | 4 | Prekážky: medzičasy a kroky, vlastné natrénované modely | #11 | január – február | |
 | 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | marec | |
@@ -53,19 +53,30 @@ Prepojenie so Stravou (#17) nie je v zadaní, pribudne len ak ostane čas.
 |---|---|---|---|---|
 | Domov `/` | áno | áno | áno | áno |
 | Registrácia `/registracia`, prihlásenie `/prihlasenie` | áno | áno | áno | áno |
-| Profil `/profil` | presmeruje na prihlásenie | áno | áno | áno |
-| Zverenci `/zverenci` | presmeruje na prihlásenie | 403 | áno | áno |
+| Profil `/profil` | presmeruje na prihlásenie | áno, aj žiadosť od trénera | áno | áno |
+| Zverenci `/zverenci` | presmeruje na prihlásenie | 403 | svoji zverenci a žiadosti | všetci zverenci a ich tréneri |
+| Výsledky zverenca `/zverenec/<id>` | presmeruje na prihlásenie | len svoje | len potvrdení zverenci | všetci |
 | Používatelia `/admin` | presmeruje na prihlásenie | 403 | 403 | áno |
 
 Pri registrácii si človek vyberie, či je zverenec alebo tréner. Administrátora si nikto nezaregistruje sám:
 úplne prvý zaregistrovaný používateľ je administrátor a ostatným mení rolu na stránke Používatelia.
 
+### Zverenci, výsledky a osobné rekordy
+
+1. Tréner na stránke Zverenci napíše používateľské meno zverenca a pošle mu žiadosť.
+2. Zverenec ju v Profile prijme alebo odmietne. Kým ju neprijme, tréner jeho výsledky nevidí.
+3. Zverenec aj jeho tréner potom môžu pridávať výsledky z pretekov: disciplína, čas (47.40 alebo 1:52.30),
+   dátum a preteky. Výsledok sa dá upraviť aj zmazať.
+4. Osobný rekord je najlepší čas v každej disciplíne. Neukladá sa, appka ho vždy vypočíta z výsledkov.
+5. Spojenie môže kedykoľvek zrušiť tréner aj zverenec. Výsledky ostanú zverencovi.
+
 ## 2. Ako to funguje technicky
 
 | Súbor | Čo robí |
 |---|---|
-| `app.py` | Flask appka: stránky (routy), registrácia, prihlásenie, kontrola rolí |
+| `app.py` | Flask appka: stránky (routy), registrácia, prihlásenie, kontrola rolí, zverenci a výsledky |
 | `databaza.py` | funkcia `sql()`, ktorá vykoná SQL príkaz v databáze SQLite, a vytvorenie tabuliek |
+| `casy.py` | prevod času medzi textom a sekundami (1:52.30 ↔ 112.3), dátum po slovensky, zoznam disciplín |
 | `schema.sql` | návrh databázy (tabuľky) |
 | `templates/` | HTML šablóny (Jinja), `base.html` je spoločný rám s menu |
 | `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile |
@@ -74,9 +85,22 @@ Pri registrácii si človek vyberie, či je zverenec alebo tréner. Administrát
 
 ### Databáza
 
-Tabuľka `pouzivatel`: `id`, `meno` (nesmie sa opakovať), `heslo_hash`, `rola` (zverenec, trener alebo admin)
-a `datum_registracie`. Hodnoty idú do SQL príkazov cez `?`, takže nikto nemôže cez formulár podstrčiť vlastný
-SQL príkaz (SQL injection).
+| Tabuľka | Stĺpce | Na čo je |
+|---|---|---|
+| `pouzivatel` | `id`, `meno`, `heslo_hash`, `rola`, `datum_registracie` | používatelia a ich roly |
+| `trener_zverenec` | `id`, `trener_id`, `zverenec_id`, `potvrdene` | ktorý tréner trénuje ktorého zverenca (0 = žiadosť čaká, 1 = potvrdené) |
+| `vysledok` | `id`, `zverenec_id`, `disciplina`, `cas`, `datum`, `preteky` | výsledky z pretekov, čas v sekundách |
+
+`trener_id`, `zverenec_id` sú cudzie kľúče: číslo, ktoré ukazuje na riadok v tabuľke `pouzivatel`. Zverenec má
+najviac jedného trénera (`zverenec_id` je `UNIQUE`). Čas je uložený v sekundách, aby sa dal porovnať. Osobné rekordy
+vypočíta jeden SQL príkaz:
+
+```sql
+SELECT disciplina, MIN(cas) AS najlepsi FROM vysledok WHERE zverenec_id = ? GROUP BY disciplina ORDER BY najlepsi
+```
+
+`GROUP BY` rozdelí výsledky podľa disciplíny a `MIN` z každej skupiny vyberie najmenší čas. Hodnoty idú do SQL
+príkazov cez `?`, takže nikto nemôže cez formulár podstrčiť vlastný SQL príkaz (SQL injection).
 
 ### Prihlásenie
 
@@ -85,7 +109,9 @@ SQL príkaz (SQL injection).
 3. Ak áno, uloží jeho `id` do session. Session je cookie podpísaná tajným kľúčom, prehliadač ju nemôže zmeniť.
 4. Každá chránená stránka zavolá `len_pre(...)` s rolami, ktoré ju smú vidieť. Neprihláseného presmeruje
    na prihlásenie, používateľovi s inou rolou vráti chybu 403.
-5. Odhlásenie session vymaže.
+5. Stránky so zverencom navyše zavolajú `moze_vidiet(...)`: administrátor smie všetko, zverenec len seba
+   a tréner len zverenca, ktorý jeho žiadosť potvrdil.
+6. Odhlásenie session vymaže.
 
 ## 3. Spustenie
 
@@ -96,7 +122,8 @@ Na Macu stačí dvakrát kliknúť na `spustit.command`. Ručne:
     pip install -r requirements.txt
     python app.py
 
-Potom otvor http://127.0.0.1:5001. Databáza `atletcoach.db` sa vytvorí sama pri prvom spustení.
+Potom otvor http://127.0.0.1:5001. Databáza `atletcoach.db` sa vytvorí sama pri prvom spustení
+a nové tabuľky sa do nej doplnia pri ďalšom spustení.
 
 ## 4. Nasadenie
 
@@ -105,6 +132,7 @@ Pribudne vo fáze 7.
 ## 5. Bezpečnosť a známe obmedzenia
 
 - Heslá sú uložené len ako hash, hodnoty idú do SQL cez `?` a každá stránka kontroluje rolu na serveri.
+- Tréner vidí výsledky zverenca až po jeho súhlase. Zverenec nevidí výsledky iných zverencov.
 - Zatiaľ chýba zmena hesla, ochrana formulárov pred CSRF a obmedzenie počtu pokusov o prihlásenie (fáza 7).
 - Na serveri treba nastaviť vlastný tajný kľúč v premennej prostredia `SECRET_KEY`.
 
@@ -112,9 +140,16 @@ Pribudne vo fáze 7.
 
     pytest
 
-V `test_app.py` je 8 testov: domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia
-stránky pre iné roly, neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa
-nezaregistruje ako administrátor. Každý test má vlastnú prázdnu databázu.
+V `test_app.py` je 17 testov:
+
+- **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
+  neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
+  administrátor.
+- **Fáza 2:** prevod časov a dátumov, tréner vidí zverenca až po potvrdení, zverenec môže trénera odmietnuť,
+  zverenec nevidí iného zverenca, administrátor vidí všetkých, osobný rekord je najlepší čas, zlý čas sa neuloží,
+  úprava a zmazanie výsledku a cudzí výsledok sa nedá zmazať.
+
+Každý test má vlastnú prázdnu databázu.
 
 ## 7. Technické parametre
 

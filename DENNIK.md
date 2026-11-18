@@ -13,3 +13,10 @@
   Bootstrap a prvých 8 testov (issues #8 a #9).
 - Čo som sa naučil:
 - Čo nefungovalo a ako som to vyriešil:
+
+## 18. 11. 2026 – Fáza 2: zverenci, výsledky a osobné rekordy
+- Čo som robil: tabuľky `trener_zverenec` a `vysledok`, tréner pošle zverencovi žiadosť a ten ju prijme alebo odmietne,
+  výsledky z pretekov (pridať, upraviť, zmazať), osobné rekordy cez `GROUP BY` a `MIN`, prevod času v `casy.py`,
+  dátumy po slovensky a 9 nových testov (issues #13 a #3).
+- Čo som sa naučil:
+- Čo nefungovalo a ako som to vyriešil:

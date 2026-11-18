@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Upraviť výsledok</h1>
+  <form method="post" class="col-md-6 col-lg-4">
+    <div class="mb-3">
+      <label class="form-label" for="disciplina">Disciplína</label>
+      <select class="form-select" id="disciplina" name="disciplina">
+        {% for d in discipliny %}
+          <option {% if d == vysledok.disciplina %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="cas">Čas</label>
+      <input class="form-control" id="cas" name="cas" value="{{ vysledok.cas | cas }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="datum">Dátum</label>
+      <input class="form-control" id="datum" name="datum" type="date" value="{{ vysledok.datum }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="preteky">Preteky (nepovinné)</label>
+      <input class="form-control" id="preteky" name="preteky" value="{{ vysledok.preteky or '' }}">
+    </div>
+    <button class="btn btn-primary">Uložiť</button>
+    <a class="btn btn-link" href="{{ url_for('zverenec', zverenec_id=vysledok.zverenec_id) }}">Späť</a>
+  </form>
+{% endblock %}

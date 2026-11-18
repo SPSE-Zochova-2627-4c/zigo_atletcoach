@@ -1,5 +1,61 @@
 {% extends "base.html" %}
 {% block obsah %}
   <h1>Zverenci</h1>
-  <p>Túto stránku vidí len tréner a administrátor. Pridávanie zverencov, ich výsledky a osobné rekordy pribudnú vo fáze 2.</p>
+
+  {% if ja.rola == 'trener' %}
+    <form method="post" class="row g-2 mb-4">
+      <div class="col-auto">
+        <label class="visually-hidden" for="meno">Používateľské meno zverenca</label>
+        <input class="form-control" id="meno" name="meno" placeholder="Používateľské meno zverenca" required>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary">Pridať zverenca</button>
+      </div>
+    </form>
+  {% endif %}
+
+  {% if zoznam %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Meno</th>
+            {% if ja.rola == 'admin' %}<th>Tréner</th>{% endif %}
+            <th>Stav</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for z in zoznam %}
+            <tr>
+              <td>
+                {% if z.potvrdene == 1 or ja.rola == 'admin' %}
+                  <a href="{{ url_for('zverenec', zverenec_id=z.id) }}">{{ z.meno }}</a>
+                {% else %}
+                  {{ z.meno }}
+                {% endif %}
+              </td>
+              {% if ja.rola == 'admin' %}<td>{{ z.trener or '–' }}</td>{% endif %}
+              <td>
+                {% if z.potvrdene == 1 %}potvrdený
+                {% elif z.potvrdene == 0 %}čaká na potvrdenie
+                {% else %}bez trénera{% endif %}
+              </td>
+              <td class="text-end">
+                {% if z.potvrdene is not none %}
+                  <form method="post" action="{{ url_for('odpojit', zverenec_id=z.id) }}">
+                    <button class="btn btn-sm btn-outline-danger">
+                      {% if z.potvrdene == 1 %}Odpojiť{% else %}Zrušiť žiadosť{% endif %}
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Zatiaľ tu nikto nie je. Zverenec sa najprv zaregistruje a povie ti svoje používateľské meno.</p>
+  {% endif %}
 {% endblock %}
