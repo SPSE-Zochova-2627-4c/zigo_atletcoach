@@ -27,7 +27,7 @@ Predchádzajúca verzia projektu je vo vetve `stara-verzia`.
 | 1 | Registrácia, prihlásenie, 4 úrovne prístupu, databáza | #8, #9 | november | hotovo |
 | 2 | Zverenci, výsledky z pretekov, osobné rekordy, úprava výsledku | #13, #3 | november | hotovo |
 | 3 | Analýza videa: kostra bežca, kroky, uhly, hodnotenie techniky | #10 | november | hotovo |
-| 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu hotový, prekážky prebiehajú |
+| 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu a medzičasy hotové, detektor prekážok prebieha |
 | 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | marec | |
 | 6 | Stopky s virtuálnou fotobunkou, import z World Athletics | #12, #14 | marec | |
 | 7 | Automatické testy na GitHube, nasadenie s HTTPS, zálohy | #18, #1, #2 | apríl | |
@@ -84,6 +84,20 @@ Na stránke Analýza videa sa vyberie bežec, nahrá sa video behu natočené z 
 
 Video musí byť natočené z boku a kamera sa nesmie hýbať (statív). Analýzy zverenca sú aj na stránke jeho výsledkov.
 
+### Beh cez prekážky
+
+Vo formulári sa namiesto „Šprint po rovine“ vyberie prekážková disciplína (100 m prek., 110 m prek. aj
+v kategóriách U18 a U20, 400 m prek.). Appka potom ukáže pre každú prekážku na videu:
+
+- **odrazovú nohu** a **let nad prekážkou** (od odrazu po dopad),
+- **prekážkový krok**: vzdialenosť od odrazu pred prekážkou po dopad za ňou (pri kamere na statíve),
+- **medzičas** od dopadu za prekážkou po dopad za ďalšou, ako keď ho tréner stopuje,
+- **počet krokov medzi prekážkami** (rytmus, napríklad 3 pri 110 m prek.) a **rýchlosť** medzi prekážkami,
+  ktorá sa dá vypočítať bez kalibrácie, lebo vzdialenosť prekážok určujú pravidlá (8,5 m, 9,14 m, 35 m).
+
+Pod tabuľkou je zhrnutie: priemerný medzičas, rytmus, odrazová noha (alebo „striedavo“) a o koľko percent sa
+medzičas od prvej po poslednú prekážku zmenil.
+
 ## 2. Ako to funguje technicky
 
 | Súbor | Čo robí |
@@ -94,12 +108,13 @@ Video musí byť natočené z boku a kamera sa nesmie hýbať (statív). Analýz
 | `kostra.py` | číta video (OpenCV), na každej snímke nájde kostru bežca (MediaPipe) a uloží obrázky dopadov |
 | `kroky.py` | z bodov kostry nájde dopady a odrazy, vypočíta kroky, rýchlosť a uhly (bez videa, dá sa testovať) |
 | `technika.py` | pásma z literatúry a hodnotenie techniky |
+| `prekazky.py` | prechody cez prekážky, medzičasy, kroky medzi prekážkami, výšky a vzdialenosti prekážok |
 | `model_kontakt.joblib` | natrénovaný model „noha na zemi / vo vzduchu“ |
 | `trenovanie/` | trénovací skript, výsledky a malá vzorka testovacích krokov |
 | `schema.sql` | návrh databázy (tabuľky) |
 | `templates/` | HTML šablóny (Jinja), `base.html` je spoločný rám s menu |
 | `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile |
-| `test_app.py`, `test_kroky.py` | automatické testy (pytest) |
+| `test_app.py`, `test_kroky.py`, `test_prekazky.py` | automatické testy (pytest) |
 | `spustit.command` | spustenie dvojklikom na Macu |
 
 ### Databáza
@@ -143,6 +158,16 @@ príkazov cez `?`, takže nikto nemôže cez formulár podstrčiť vlastný SQL 
 
 Body kostry z každej analýzy sa uložia do `data/analyzy`, aby sa model dal neskôr doučiť aj na vlastných videách.
 Nahraté videá sú v `data/videa`. Priečinok `data/` sa do Gitu neukladá.
+
+### Prekážky krok za krokom
+
+1. Dopady a odrazy nájde model kontaktu (rovnako ako pri šprinte).
+2. **Prechod cez prekážku** je krok, ktorého let je oveľa dlhší ako bežný (dlhší ako 0,2 s a zároveň
+   1,8-krát dlhší ako typický let na videu). Pri bežnom kroku trvá let okolo 0,12 s, nad prekážkou 0,3 až 0,4 s.
+3. **Medzičas** = čas od dopadu za prekážkou po dopad za ďalšou prekážkou.
+4. **Kroky medzi prekážkami** = počet dopadov po dopade za prekážkou až po odraz pred ďalšou (vrátane).
+   Pri rytme 3 kroky je odrazová noha stále rovnaká, pri párnom počte sa strieda.
+5. **Rýchlosť medzi prekážkami** = vzdialenosť prekážok podľa pravidiel / medzičas.
 
 ### Model kontaktu so zemou (trénovanie na dátach)
 
@@ -225,7 +250,7 @@ Pribudne vo fáze 7.
 
     pytest
 
-V `test_app.py` a `test_kroky.py` je 26 testov:
+V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 29 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -237,7 +262,9 @@ V `test_app.py` a `test_kroky.py` je 26 testov:
   sedí kontakt, let, frekvencia a dĺžka kroku; uhol, hodnotenie techniky, nahratie videa (skutočná analýza je
   v teste nahradená falošnou) a odmietnutie súboru, ktorý nie je video.
 - **Fáza 4:** model spozná zem a vzduch, na 104 skutočných krokoch bežcov, ktorých pri učení nevidel, má typickú
-  chybu dopadu aj odrazu pod 15 ms (240 fps) a pod 30 ms (30 fps), pohyb kamery výsledok nezmení.
+  chybu dopadu aj odrazu pod 15 ms (240 fps) a pod 30 ms (30 fps), pohyb kamery výsledok nezmení; na umelom
+  prekážkovom behu nájde prechody, medzičas 1,10 s, rytmus 3 kroky a rovnakú odrazovú nohu, pri rytme 4 striedavú
+  nohu a pri šprinte žiadnu prekážku.
 
 Každý test má vlastnú prázdnu databázu.
 

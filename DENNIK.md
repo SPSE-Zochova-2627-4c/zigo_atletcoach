@@ -35,3 +35,10 @@
   pravidlo z fázy 3 meralo odraz o 50 ms neskôr. Model funguje od 25 do 240 fps aj pri kamere, ktorá sa hýbe.
 - Čo som sa naučil:
 - Čo nefungovalo a ako som to vyriešil:
+
+## 18. 11. 2026 – Fáza 4, časť 2: prekážky – medzičasy a kroky
+- Čo som robil: vo formulári sa vyberie prekážková disciplína, appka nájde prechody cez prekážky podľa dlhého letu
+  a ukáže odrazovú nohu, let nad prekážkou, prekážkový krok, medzičasy dopad → dopad, počet krokov medzi
+  prekážkami a rýchlosť (`prekazky.py`). Testy na umelom prekážkovom behu.
+- Čo som sa naučil:
+- Čo nefungovalo a ako som to vyriešil:

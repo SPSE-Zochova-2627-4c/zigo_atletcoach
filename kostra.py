@@ -9,6 +9,7 @@ from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import PoseLandmarker, PoseLandmarkerOptions, RunningMode
 
 from kroky import vypocitaj
+from prekazky import DISCIPLINY_PREKAZKY, najdi_prechody
 
 MODEL = "pose_landmarker_full.task"
 MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
@@ -80,7 +81,7 @@ def uloz_dopady(cesta, snimky, cisla, priecinok, kod):
     video.release()
 
 
-def analyzuj_video(cesta, fps_zadane, vyska_cm, priecinok, kod):
+def analyzuj_video(cesta, fps_zadane, vyska_cm, priecinok, kod, disciplina):
     """Celá analýza jedného videa. Vráti výsledok ako slovník, pri probléme vyhodí chybu so správou."""
     fps_videa, snimky = kostra_z_videa(cesta)
     if sum(1 for s in snimky if s) < 10:
@@ -94,5 +95,7 @@ def analyzuj_video(cesta, fps_zadane, vyska_cm, priecinok, kod):
         json.dump(snimky, subor)                        # body kostry si uložíme: budú dáta na trénovanie
     uloz_dopady(cesta, snimky, [k["dopad"] for k in vysledok["kroky"][:8]], priecinok, kod)
     vysledok.update({"fps": round(fps, 2), "fps_videa": round(fps_videa, 2), "snimok": len(snimky),
-                     "vyska_cm": vyska_cm})
+                     "vyska_cm": vyska_cm, "disciplina": disciplina})
+    if disciplina in DISCIPLINY_PREKAZKY:                # beh cez prekážky: prechody, medzičasy, kroky
+        vysledok["prekazky"] = najdi_prechody(vysledok["kroky"], fps, disciplina)
     return vysledok

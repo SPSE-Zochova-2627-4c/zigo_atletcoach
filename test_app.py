@@ -188,7 +188,7 @@ def test_cudzi_vysledok_sa_neda_zmazat(klient):
 
 def test_analyza_videa_sa_ulozi_a_zobrazi(klient, monkeypatch, tmp_path):
     """Skutočná analýza potrebuje video a model kostry, preto ju v teste nahradíme falošnou."""
-    def falosna_analyza(cesta, fps, vyska_cm, priecinok, kod):
+    def falosna_analyza(cesta, fps, vyska_cm, priecinok, kod, disciplina):
         return {"kroky": [{"noha": "ľavá", "dopad": 10, "odraz": 34, "kontakt_ms": 100,
                            "koleno": 160, "holen": 5, "trup": 6}],
                 "priemer": {"kontakt_ms": 100, "trup": 6}, "fps": 240}
@@ -199,7 +199,7 @@ def test_analyza_videa_sa_ulozi_a_zobrazi(klient, monkeypatch, tmp_path):
     registruj(klient, "fero")
     prihlas(klient, "jano")
     odpoved = klient.post("/video", data={"zverenec_id": jano_id(), "vyska_cm": "182", "fps": "",
-                                          "video": (io.BytesIO(b"video"), "beh.mp4")})
+                                          "disciplina": "šprint", "video": (io.BytesIO(b"video"), "beh.mp4")})
     assert odpoved.status_code == 302                   # po analýze presmeruje na výsledok
     adresa = odpoved.headers["Location"]
     stranka = klient.get(adresa).text
@@ -213,6 +213,6 @@ def test_video_bez_spravnej_pripony(klient):
     registruj(klient, "jano")
     prihlas(klient, "jano")
     odpoved = klient.post("/video", data={"zverenec_id": jano_id(), "vyska_cm": "182", "fps": "",
-                                          "video": (io.BytesIO(b"text"), "poznamky.txt")})
+                                          "disciplina": "šprint", "video": (io.BytesIO(b"text"), "poznamky.txt")})
     assert "Vyber video" in odpoved.text
     assert databaza.sql("SELECT id FROM analyza") == []

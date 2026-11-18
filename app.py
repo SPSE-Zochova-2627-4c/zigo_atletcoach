@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from casy import DISCIPLINY, cas_na_sekundy, datum_sk, sekundy_na_cas
 from databaza import sql, vytvor_tabulky
 from kostra import analyzuj_video
+from prekazky import DISCIPLINY_PREKAZKY
 from technika import ohodnot
 
 VIDEA = os.path.join("data", "videa")              # sem sa ukladajú nahraté videá
@@ -295,6 +296,7 @@ def video():
         zverenec_id = int(request.form["zverenec_id"])
         vyska_cm = request.form["vyska_cm"].strip()
         fps = request.form["fps"].strip()
+        disciplina = request.form["disciplina"]          # šprint alebo niektorá prekážková disciplína
         pripona = os.path.splitext(subor.filename)[1].lower() if subor else ""   # napr. ".mp4"
         if not moze_vidiet(ja, zverenec_id):
             abort(403)
@@ -302,6 +304,8 @@ def video():
             flash("Vyber video (mp4, mov, avi, webm…).")
         elif not vyska_cm.isdigit() or not 100 <= int(vyska_cm) <= 230:
             flash("Výšku bežca napíš v centimetroch, napríklad 182.")
+        elif disciplina != "šprint" and disciplina not in DISCIPLINY_PREKAZKY:
+            flash("Vyber disciplínu zo zoznamu.")
         elif fps and not fps.isdigit():
             flash("Fps napíš ako celé číslo, napríklad 240, alebo políčko nechaj prázdne.")
         else:
@@ -310,7 +314,7 @@ def video():
             cesta = os.path.join(VIDEA, kod + pripona)
             subor.save(cesta)
             try:
-                vysledok = analyzuj_video(cesta, int(fps) if fps else None, int(vyska_cm), ANALYZY, kod)
+                vysledok = analyzuj_video(cesta, int(fps) if fps else None, int(vyska_cm), ANALYZY, kod, disciplina)
             except Exception as chyba:                       # napríklad bežca na videu nenašiel
                 os.remove(cesta)
                 flash(f"Analýza sa nepodarila: {chyba}")
@@ -319,7 +323,7 @@ def video():
                 (zverenec_id, kod, subor.filename, json.dumps(vysledok)))   # výsledok uložíme ako JSON text
             analyza_id = sql("SELECT id FROM analyza WHERE kod = ?", (kod,))[0]["id"]
             return redirect(url_for("analyza", analyza_id=analyza_id))
-    return render_template("video.html", zverenci=zverenci_pre(ja))
+    return render_template("video.html", zverenci=zverenci_pre(ja), prekazky=DISCIPLINY_PREKAZKY)
 
 
 def najdi_analyzu(analyza_id, ja):

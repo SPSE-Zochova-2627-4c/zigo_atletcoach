@@ -5,6 +5,44 @@
     {{ v.kroky | length }} dopadov. Dopady a odrazy určil
     {% if v.metoda == 'model' %}natrénovaný model (Random Forest){% else %}jednoduché pravidlo{% endif %}.</p>
 
+  {% if v.prekazky %}
+    {% set z = v.prekazky.zhrnutie %}
+    <h2 class="h4 mt-4">Prekážky: {{ v.disciplina }}</h2>
+    {% if v.prekazky.prechody %}
+      <p>Prechodov cez prekážku na videu: {{ v.prekazky.prechody | length }}.
+        {% if z %}Priemerný medzičas {{ "%.2f" | format(z.priemerny_medzicas) }} s,
+          {% if z.rytmus %}rytmus {{ z.rytmus }} kroky{% else %}počet krokov sa menil ({{ z.kroky | join(", ") }}){% endif %},
+          odrazová noha {{ z.odrazova_noha }}. Od prvého po posledný medzičas
+          {{ "%+.1f" | format(z.spomalenie_percent) }} %.{% endif %}</p>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr><th>Prekážka</th><th>Odrazová noha</th><th>Let nad prekážkou</th><th>Prekážkový krok</th>
+              <th>Medzičas k ďalšej</th><th>Kroky medzi</th><th>Rýchlosť medzi</th></tr>
+          </thead>
+          <tbody>
+            {% for p in v.prekazky.prechody %}
+              <tr>
+                <td>{{ loop.index }}.</td>
+                <td>{{ p.odrazova_noha }}</td>
+                <td>{{ p.let_ms }} ms</td>
+                <td>{% if p.dlzka_m %}{{ p.dlzka_m }} m{% endif %}</td>
+                <td>{% if p.medzicas_s %}{{ "%.2f" | format(p.medzicas_s) }} s{% endif %}</td>
+                <td>{{ p.kroky }}</td>
+                <td>{% if p.rychlost %}{{ p.rychlost }} m/s{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-body-secondary small">Medzičas sa meria od dopadu za prekážkou po dopad za ďalšou prekážkou.
+        Prekážkový krok je vzdialenosť od odrazu pred prekážkou po dopad za ňou (potrebuje kameru na statíve).</p>
+    {% else %}
+      <p>Prechod cez prekážku sa nenašiel. Natoč aspoň 2 prekážky z boku.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if not v.prekazky %}
   <h2 class="h4 mt-4">Hodnotenie techniky</h2>
   <p class="text-body-secondary">Pásma platia pre beh v plnej rýchlosti, nie pre štart a rozbeh.</p>
   <div class="table-responsive">
@@ -26,6 +64,8 @@
       </tbody>
     </table>
   </div>
+
+  {% endif %}
 
   <h2 class="h4 mt-4">Dopady s kostrou</h2>
   <div class="row g-3">

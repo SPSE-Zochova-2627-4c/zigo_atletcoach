@@ -13,6 +13,13 @@
         </select>
       </div>
       <div class="mb-3">
+        <label class="form-label" for="disciplina">Čo je na videu</label>
+        <select class="form-select" id="disciplina" name="disciplina">
+          <option value="šprint">Šprint po rovine</option>
+          {% for nazov in prekazky %}<option>{{ nazov }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
         <label class="form-label" for="video">Video</label>
         <input class="form-control" id="video" name="video" type="file" accept="video/*" required>
       </div>
@@ -40,5 +47,6 @@
     <li>Spomalene (slow-motion 120 alebo 240 fps). Ak telefón uloží video ako obyčajných 30 fps, napíš do políčka
       fps skutočnú hodnotu.</li>
     <li>V zábere celé telo a aspoň 4 kroky, jeden bežec, beh v plnej rýchlosti (napríklad letmý úsek).</li>
+    <li>Pri prekážkach aspoň 2 prekážky v zábere, aby appka zmerala medzičas a kroky medzi nimi.</li>
   </ul>
 {% endblock %}
