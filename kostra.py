@@ -8,8 +8,8 @@ import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import PoseLandmarker, PoseLandmarkerOptions, RunningMode
 
-from kroky import vypocitaj
-from prekazky import DISCIPLINY_PREKAZKY, najdi_prechody
+from kroky import NOHY, metre_na_pixel, vypocitaj
+from prekazky import DISCIPLINY_PREKAZKY, k_prekazke, najdi_prechody, najdi_prekazky
 
 MODEL = "pose_landmarker_full.task"
 MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
@@ -55,6 +55,14 @@ def bod(b):
     return (int(b[0]), int(b[1]))
 
 
+def nakresli_kostru(snimka, body):
+    """Nakreslí do snímky čiary kostry a body kĺbov."""
+    for a, b in SPOJENIA:                                           # čiary kostry
+        cv2.line(snimka, bod(body[a]), bod(body[b]), (60, 220, 60), 3)
+    for b in body[11:]:                                             # body kĺbov (bez tváre)
+        cv2.circle(snimka, bod(b), 5, (40, 40, 230), -1)
+
+
 def uloz_dopady(cesta, snimky, cisla, priecinok, kod):
     """Uloží vybrané snímky videa (dopady) s nakreslenou kostrou ako obrázky JPG, orezané okolo bežca."""
     os.makedirs(priecinok, exist_ok=True)
@@ -66,10 +74,7 @@ def uloz_dopady(cesta, snimky, cisla, priecinok, kod):
             break
         body = snimky[cislo] if cislo < len(snimky) else None
         if cislo in cisla and body:
-            for a, b in SPOJENIA:                                   # čiary kostry
-                cv2.line(snimka, bod(body[a]), bod(body[b]), (60, 220, 60), 3)
-            for b in body[11:]:                                     # body kĺbov (bez tváre)
-                cv2.circle(snimka, bod(b), 5, (40, 40, 230), -1)
+            nakresli_kostru(snimka, body)
             xs = [b[0] for b in body]
             ys = [b[1] for b in body]
             okraj = (max(ys) - min(ys)) * 0.3                       # okolo bežca necháme trochu miesta
@@ -79,6 +84,40 @@ def uloz_dopady(cesta, snimky, cisla, priecinok, kod):
             cv2.imwrite(os.path.join(priecinok, f"{kod}_{cislo}.jpg"), snimka[y1:y2, x1:x2])  # výrez obrázka
         cislo += 1
     video.release()
+
+
+def zmeraj_prekazky(cesta, snimky, vysledok, vyska_cm, priecinok, kod):
+    """Na snímke odrazu a dopadu nájde prekážky (model YOLO) a zmeria, ako ďaleko pred prekážkou
+    sa bežec odrazil a ako ďaleko za ňou dopadol. Snímku odrazu s prekážkami uloží ako obrázok."""
+    prechody = vysledok["prekazky"]["prechody"]
+    odrazy = {p["odraz"] for p in prechody}
+    dopady = {p["dopad"] for p in prechody}
+    ramceky = {}                                            # číslo snímky → rámčeky prekážok
+    video = cv2.VideoCapture(cesta)
+    cislo = 0
+    while True:
+        ok, snimka = video.read()
+        if not ok:
+            break
+        if cislo in odrazy or cislo in dopady:
+            ramceky[cislo] = najdi_prekazky(snimka)
+        if cislo in odrazy and snimky[cislo]:               # obrázok odrazu: kostra a nájdené prekážky
+            nakresli_kostru(snimka, snimky[cislo])
+            for x1, y1, x2, y2 in ramceky[cislo]:
+                cv2.rectangle(snimka, (int(x1), int(y1)), (int(x2), int(y2)), (0, 200, 255), 3)
+            cv2.imwrite(os.path.join(priecinok, f"{kod}_{cislo}.jpg"), snimka)
+        cislo += 1
+    video.release()
+    mierka = metre_na_pixel(snimky, vyska_cm)               # koľko metrov má jeden pixel
+    for p in prechody:
+        for kedy, noha, pred_bezcom, kluc in ((p["odraz"], p["odrazova_noha"], True, "odraz_m"),
+                                              (p["dopad"], p["dopadova_noha"], False, "dopad_m")):
+            p[kluc] = None
+            if snimky[kedy] and ramceky.get(kedy):
+                spicka = snimky[kedy][NOHY[noha]["spicka"]]
+                pixely = k_prekazke(ramceky[kedy], spicka, vysledok["smer"], pred_bezcom)
+                if pixely:
+                    p[kluc] = round(pixely * mierka, 2)
 
 
 def analyzuj_video(cesta, fps_zadane, vyska_cm, priecinok, kod, disciplina):
@@ -98,4 +137,5 @@ def analyzuj_video(cesta, fps_zadane, vyska_cm, priecinok, kod, disciplina):
                      "vyska_cm": vyska_cm, "disciplina": disciplina})
     if disciplina in DISCIPLINY_PREKAZKY:                # beh cez prekážky: prechody, medzičasy, kroky
         vysledok["prekazky"] = najdi_prechody(vysledok["kroky"], fps, disciplina)
+        zmeraj_prekazky(cesta, snimky, vysledok, vyska_cm, priecinok, kod)
     return vysledok

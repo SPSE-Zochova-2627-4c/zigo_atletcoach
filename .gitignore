@@ -7,3 +7,4 @@ instance/
 *.db
 data/
 *.task
+yolo11n.pt

@@ -1,8 +1,10 @@
 # Testy behu cez prekážky na umelom behu (bez videa a bez MediaPipe). Spustíš ich príkazom: pytest
 import math
 
+import cv2
+
 from kroky import vypocitaj
-from prekazky import najdi_prechody
+from prekazky import k_prekazke, najdi_prechody, najdi_prekazky
 from test_kroky import umely_beh
 
 FPS = 240
@@ -66,3 +68,29 @@ def test_parny_rytmus_strieda_odrazovu_nohu():
 def test_beh_bez_prekazok():
     kroky_behu = vypocitaj(umely_beh(), FPS, 180)["kroky"]          # obyčajný šprint z test_kroky.py
     assert najdi_prechody(kroky_behu, FPS, "110 m prek. muži")["prechody"] == []
+
+
+def test_vzdialenost_od_prekazky():
+    # Bežec beží doprava a nohy má vo výške y = 500. Rámček prekážky v jeho dráhe ide od nožičiek (x = 250)
+    # po priečku (x = 320). Ďalšia prekážka je v inej dráhe (vyššie na obrázku) a jednu už preskočil.
+    ramceky = [[250, 400, 320, 505], [150, 300, 210, 380], [0, 400, 60, 505]]
+    assert k_prekazke(ramceky, (100, 500), 1, pred_bezcom=True) == 220     # odraz 220 px pred priečkou
+    assert k_prekazke(ramceky, (450, 500), 1, pred_bezcom=False) == 130    # dopad 130 px za priečkou
+    assert k_prekazke(ramceky, (400, 500), 1, pred_bezcom=True) is None    # pred ním už prekážka nie je
+    assert k_prekazke(ramceky, (500, 500), -1, pred_bezcom=True) == 250    # beh doľava: priečka je vľavo
+
+
+def test_model_najde_prekazky_na_skutocnej_snimke():
+    """Snímka z videa, ktoré model pri trénovaní nevidel (110 m prek. muži, Lausanne 2012, Wikimedia Commons).
+    Tri veľké prekážky na nej sme označili ručne."""
+    rucne = [[170, 60, 336, 137], [8, 72, 95, 148], [408, 50, 560, 128]]
+    ramceky = najdi_prekazky(cv2.imread("trenovanie/test_prekazky.jpg"))
+
+    def prekryv(a, b):                                    # IoU: prienik / zjednotenie dvoch rámčekov
+        sirka = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+        vyska = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        prienik = sirka * vyska
+        return prienik / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - prienik)
+
+    najdene = [r for r in rucne if any(prekryv(r, m) > 0.5 for m in ramceky)]
+    assert len(najdene) >= 2

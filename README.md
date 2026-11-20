@@ -27,7 +27,7 @@ Predchádzajúca verzia projektu je vo vetve `stara-verzia`.
 | 1 | Registrácia, prihlásenie, 4 úrovne prístupu, databáza | #8, #9 | november | hotovo |
 | 2 | Zverenci, výsledky z pretekov, osobné rekordy, úprava výsledku | #13, #3 | november | hotovo |
 | 3 | Analýza videa: kostra bežca, kroky, uhly, hodnotenie techniky | #10 | november | hotovo |
-| 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu a medzičasy hotové, detektor prekážok prebieha |
+| 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu, medzičasy a prvá verzia detektora prekážok hotové |
 | 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | marec | |
 | 6 | Stopky s virtuálnou fotobunkou, import z World Athletics | #12, #14 | marec | |
 | 7 | Automatické testy na GitHube, nasadenie s HTTPS, zálohy | #18, #1, #2 | apríl | |
@@ -93,7 +93,9 @@ v kategóriách U18 a U20, 400 m prek.). Appka potom ukáže pre každú preká�
 - **prekážkový krok**: vzdialenosť od odrazu pred prekážkou po dopad za ňou (pri kamere na statíve),
 - **medzičas** od dopadu za prekážkou po dopad za ďalšou, ako keď ho tréner stopuje,
 - **počet krokov medzi prekážkami** (rytmus, napríklad 3 pri 110 m prek.) a **rýchlosť** medzi prekážkami,
-  ktorá sa dá vypočítať bez kalibrácie, lebo vzdialenosť prekážok určujú pravidlá (8,5 m, 9,14 m, 35 m).
+  ktorá sa dá vypočítať bez kalibrácie, lebo vzdialenosť prekážok určujú pravidlá (8,5 m, 9,14 m, 35 m),
+- **odraz pred prekážkou** a **dopad za prekážkou** v metroch: prekážku na snímke nájde natrénovaný model YOLO.
+  Kliknutím na číslo prekážky sa ukáže snímka odrazu s nájdenými prekážkami.
 
 Pod tabuľkou je zhrnutie: priemerný medzičas, rytmus, odrazová noha (alebo „striedavo“) a o koľko percent sa
 medzičas od prvej po poslednú prekážku zmenil.
@@ -110,7 +112,8 @@ medzičas od prvej po poslednú prekážku zmenil.
 | `technika.py` | pásma z literatúry a hodnotenie techniky |
 | `prekazky.py` | prechody cez prekážky, medzičasy, kroky medzi prekážkami, výšky a vzdialenosti prekážok |
 | `model_kontakt.joblib` | natrénovaný model „noha na zemi / vo vzduchu“ |
-| `trenovanie/` | trénovací skript, výsledky a malá vzorka testovacích krokov |
+| `model_prekazky.pt` | natrénovaný detektor prekážok YOLO11n |
+| `trenovanie/` | trénovacie skripty, výsledky, kontrola označení a malé testovacie dáta |
 | `schema.sql` | návrh databázy (tabuľky) |
 | `templates/` | HTML šablóny (Jinja), `base.html` je spoločný rám s menu |
 | `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile |
@@ -168,6 +171,12 @@ Nahraté videá sú v `data/videa`. Priečinok `data/` sa do Gitu neukladá.
 4. **Kroky medzi prekážkami** = počet dopadov po dopade za prekážkou až po odraz pred ďalšou (vrátane).
    Pri rytme 3 kroky je odrazová noha stále rovnaká, pri párnom počte sa strieda.
 5. **Rýchlosť medzi prekážkami** = vzdialenosť prekážok podľa pravidiel / medzičas.
+6. **Odraz a dopad:** na snímke odrazu a na snímke dopadu nájde detektor YOLO prekážky. Priečka prekážky je na
+   hrane rámčeka, ktorá je ďalej v smere behu, lebo nožičky prekážky smerujú k bežcovi. Pri odraze sa berie
+   najbližšia prekážka pred špičkou, pri dopade najbližšia za ňou, a len taká, ktorej spodok je vo výške nôh
+   bežca (inak je to prekážka z inej dráhy). Pixely sa prepočítajú na metre rovnakou mierkou ako dĺžka kroku.
+   Pre porovnanie: dvaja medailisti v 110 m prek. sa v štúdii z konferencie ISBS odrazili 2,24 a 2,32 m pred
+   prekážkou a dopadli 1,65 a 1,79 m za ňou (https://ojs.ub.uni-konstanz.de/cpa/article/view/1640).
 
 ### Model kontaktu so zemou (trénovanie na dátach)
 
@@ -203,6 +212,43 @@ Model sa natrénuje znova príkazom (trvá asi minútu):
 Súbory `*_dataset.npy` obsahujú pickle, ktorý by pri otvorení mohol spustiť cudzí kód. Skript ich preto číta
 obmedzeným čítačom, ktorý pustí len polia NumPy.
 
+### Detektor prekážok (trénovanie na videách)
+
+Aby appka zmerala odraz pred prekážkou a dopad za ňou, musí na snímke nájsť samotnú prekážku. Na to je detektor
+objektov **YOLO11n** (`model_prekazky.pt`). Dostane obrázok a vráti rámčeky okolo prekážok s istotou 0 až 1.
+
+- **Dáta:** 7 videí prekážok z Wikimedia Commons (100 m prek. a 110 m prek. z Lausanne 2012, Kazane 2013,
+  Montreuil 2013, 400 m prek. z Bislett Games 2024 a dva zábery štartu). Z každého videa každá 12. snímka,
+  spolu 237 snímok. Názvy súborov sú v `trenovanie/kontrola_prekazok.json`, autor a licencia každého videa sú na
+  jeho stránke na commons.wikimedia.org.
+- **Učiteľ a žiak:** ručne označiť stovky prekážok by trvalo hodiny. Najprv ich preto označil veľký model
+  **D-FINE**, ktorý sa učil na datasete Objects365 (365 druhov vecí, medzi nimi „Hurdle“ = prekážka). Je presný,
+  ale veľký (31 miliónov parametrov) a pomalý, preto v appke beží malý žiak YOLO11n (2,6 milióna parametrov).
+  Modely, ktorým sa prekážka len opíše slovom (YOLOE s textom „hurdle“) alebo ukáže jedným rámčekom, prekážky
+  nenašli vôbec. Váhy D-FINE z Objects365 sú určené na výskum, v appke sa nepoužívajú.
+- **Kontrola okom:** učiteľ sa mýli. Titulky v TV považoval za prekážku, červeno-biele prekážky z Kazane často
+  vynechal a z hustých radov prekážok (8 dráh × 10 prekážok) označil len časť. Každá snímka bola skontrolovaná
+  (`trenovanie/kontrola_prekazok.json`): 17 snímok s dobrými rámčekmi (pri 7 z nich sú vzdialené neoznačené rady
+  zakryté sivou), 25 snímok bez prekážky (štartové bloky, oslavy, titulky v TV). Ostatné snímky sú vyradené.
+- **Trénovanie:** YOLO11n predtrénovaný na datasete COCO (80 druhov vecí, prekážka medzi nimi nie je) sa doučil
+  len na prekážky: 60 epoch, obrázky 640 px (`trenovanie/trenuj_prekazky.py`).
+- **Poctivý test:** celé video 110 m prek. mužov z Lausanne (46 prekážok) a 5 snímok s titulkami v TV model pri
+  učení nevidel.
+
+| Miera | Hodnota | Čo znamená |
+|---|---|---|
+| Presnosť (precision) | 0,58 | koľko nájdených rámčekov je naozaj prekážka |
+| Úplnosť (recall) | 0,62 | koľko prekážok model našiel |
+| mAP50 | 0,63 | celková známka, rámček sa počíta pri prekryve aspoň 50 % |
+
+Na titulkoch v TV model nenašiel nič. Na testovacích snímkach sa vyberala aj najlepšia epocha, takže čísla sú
+skôr optimistické. Je to prvá verzia z 12 trénovacích snímok s prekážkami. Čo ju zlepší, je v kapitole 5.
+
+Dáta sa pripravia skriptom `trenovanie/priprav_prekazky.py` a model sa natrénuje znova príkazom
+(na Macu s čipom M pár minút, na procesore asi 15 minút):
+
+    python trenovanie/trenuj_prekazky.py
+
 ### Prihlásenie
 
 1. Pri registrácii appka zmení heslo na hash (`generate_password_hash`) a do databázy uloží len hash.
@@ -224,8 +270,8 @@ Na Macu stačí dvakrát kliknúť na `spustit.command`. Ručne:
     python app.py
 
 Potom otvor http://127.0.0.1:5001. Databáza `atletcoach.db` sa vytvorí sama pri prvom spustení
-a nové tabuľky sa do nej doplnia pri ďalšom spustení. Prvá inštalácia knižníc trvá dlhšie (MediaPipe a OpenCV
-majú spolu okolo 200 MB).
+a nové tabuľky sa do nej doplnia pri ďalšom spustení. Prvá inštalácia knižníc trvá dlhšie (MediaPipe, OpenCV
+a PyTorch pre model YOLO majú spolu niekoľko stoviek MB).
 
 ## 4. Nasadenie
 
@@ -245,12 +291,15 @@ Pribudne vo fáze 7.
 - Model sa učil na behu po páse rýchlosťou 2,5 až 5 m/s. Šprint (8 až 10 m/s) v dátach nie je, preto ho treba
   overiť na vlastných videách s ručne označenými dopadmi.
 - Pri 25 až 30 fps trvá jedna snímka 33 až 40 ms, preto je dĺžka kontaktu len orientačná.
+- Detektor prekážok sa učil na záberoch z TV, kde kamera snímala prekážky spredu alebo šikmo. Z boku, ako točí
+  appka, vyzerá prekážka inak (priečka smeruje do kamery). Treba ho preto overiť na vlastných videách
+  a doučiť na snímkach z nich. Ak prekážku nenájde, v tabuľke je pri odraze a dopade pomlčka.
 
 ## 6. Testy
 
     pytest
 
-V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 29 testov:
+V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 31 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -264,7 +313,9 @@ V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 29 testov:
 - **Fáza 4:** model spozná zem a vzduch, na 104 skutočných krokoch bežcov, ktorých pri učení nevidel, má typickú
   chybu dopadu aj odrazu pod 15 ms (240 fps) a pod 30 ms (30 fps), pohyb kamery výsledok nezmení; na umelom
   prekážkovom behu nájde prechody, medzičas 1,10 s, rytmus 3 kroky a rovnakú odrazovú nohu, pri rytme 4 striedavú
-  nohu a pri šprinte žiadnu prekážku.
+  nohu a pri šprinte žiadnu prekážku; odraz a dopad sa merajú od správnej prekážky (nie z inej dráhy, nie od
+  prekážky, ktorú už preskočil, aj pri behu doľava) a detektor nájde aspoň 2 z 3 ručne označených prekážok na
+  snímke z videa, ktoré pri učení nevidel.
 
 Každý test má vlastnú prázdnu databázu.
 
@@ -277,5 +328,6 @@ Každý test má vlastnú prázdnu databázu.
 | Vzhľad | Bootstrap 5.3, uložený v `static/` (funguje aj bez internetu) |
 | Počítačové videnie | MediaPipe 1.2.3 (Pose Landmarker, 33 bodov kostry), OpenCV (čítanie videa, kreslenie kostry) |
 | Strojové učenie | scikit-learn 1.9 (Random Forest), dáta FootNet (80 bežcov, silomer) |
+| Detekcia prekážok | Ultralytics 8.4 (YOLO11n), pri príprave dát učiteľ D-FINE (Objects365) |
 | Testy | pytest |
 | Nástroje | Git a GitHub, VS Code |

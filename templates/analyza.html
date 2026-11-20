@@ -18,15 +18,18 @@
         <table class="table align-middle">
           <thead>
             <tr><th>Prekážka</th><th>Odrazová noha</th><th>Let nad prekážkou</th><th>Prekážkový krok</th>
+              <th>Odraz pred prekážkou</th><th>Dopad za prekážkou</th>
               <th>Medzičas k ďalšej</th><th>Kroky medzi</th><th>Rýchlosť medzi</th></tr>
           </thead>
           <tbody>
             {% for p in v.prekazky.prechody %}
               <tr>
-                <td>{{ loop.index }}.</td>
+                <td>{% if p.odraz_m is defined %}<a href="{{ url_for('snimka', analyza_id=analyza.id, cislo=p.odraz) }}">{{ loop.index }}.</a>{% else %}{{ loop.index }}.{% endif %}</td>
                 <td>{{ p.odrazova_noha }}</td>
                 <td>{{ p.let_ms }} ms</td>
                 <td>{% if p.dlzka_m %}{{ p.dlzka_m }} m{% endif %}</td>
+                <td>{% if p.odraz_m %}{{ p.odraz_m }} m{% else %}–{% endif %}</td>
+                <td>{% if p.dopad_m %}{{ p.dopad_m }} m{% else %}–{% endif %}</td>
                 <td>{% if p.medzicas_s %}{{ "%.2f" | format(p.medzicas_s) }} s{% endif %}</td>
                 <td>{{ p.kroky }}</td>
                 <td>{% if p.rychlost %}{{ p.rychlost }} m/s{% endif %}</td>
@@ -36,7 +39,10 @@
         </table>
       </div>
       <p class="text-body-secondary small">Medzičas sa meria od dopadu za prekážkou po dopad za ďalšou prekážkou.
-        Prekážkový krok je vzdialenosť od odrazu pred prekážkou po dopad za ňou (potrebuje kameru na statíve).</p>
+        Prekážkový krok je vzdialenosť od odrazu pred prekážkou po dopad za ňou (potrebuje kameru na statíve).
+        Odraz a dopad sa merajú od priečky prekážky, ktorú na snímke našiel natrénovaný model YOLO.
+        Kliknutím na číslo prekážky uvidíš snímku odrazu s nájdenými prekážkami (oranžové rámčeky).
+        Pomlčka znamená, že model prekážku v dráhe bežca nenašiel.</p>
     {% else %}
       <p>Prechod cez prekážku sa nenašiel. Natoč aspoň 2 prekážky z boku.</p>
     {% endif %}

@@ -42,3 +42,12 @@
   prekážkami a rýchlosť (`prekazky.py`). Testy na umelom prekážkovom behu.
 - Čo som sa naučil:
 - Čo nefungovalo a ako som to vyriešil:
+
+## 18. 11. 2026 – Fáza 4, časť 3: detektor prekážok (YOLO) trénovaný na videách
+- Čo som robil: zo 7 videí prekážok z Wikimedia Commons sme vybrali 237 snímok. Prekážky na nich označil veľký
+  model D-FINE (Objects365 má triedu „Hurdle“), označenia sme skontrolovali okom a na dobrých snímkach doučili malý
+  model YOLO11n. Appka ním na snímke odrazu a dopadu nájde prekážku a zmeria odraz pred prekážkou a dopad za ňou.
+- Čo som sa naučil:
+- Čo nefungovalo a ako som to vyriešil: model YOLOE, ktorému sa prekážka len opíše slovom „hurdle“ alebo ukáže
+  rámčekom, prekážky nenašiel. Učiteľ D-FINE považoval titulky v TV za prekážku a husté rady prekážok označil len
+  čiastočne, preto sme také snímky vyradili alebo vzdialené rady zakryli.
