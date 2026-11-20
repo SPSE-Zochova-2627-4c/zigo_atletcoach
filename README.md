@@ -28,7 +28,7 @@ Predchádzajúca verzia projektu je vo vetve `stara-verzia`.
 | 2 | Zverenci, výsledky z pretekov, osobné rekordy, úprava výsledku | #13, #3 | november | hotovo |
 | 3 | Analýza videa: kostra bežca, kroky, uhly, hodnotenie techniky | #10 | november | hotovo |
 | 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu, medzičasy a prvá verzia detektora prekážok hotové |
-| 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | marec | |
+| 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | november | hotovo |
 | 6 | Stopky s virtuálnou fotobunkou, import z World Athletics | #12, #14 | marec | |
 | 7 | Automatické testy na GitHube, nasadenie s HTTPS, zálohy | #18, #1, #2 | apríl | |
 | 8 | Skúška s trénerom a na pretekoch, dokumentácia, prezentácia | #6, #4, #7, #5 | apríl – máj | |
@@ -56,6 +56,8 @@ Prepojenie so Stravou (#17) nie je v zadaní, pribudne len ak ostane čas.
 | Profil `/profil` | presmeruje na prihlásenie | áno, aj žiadosť od trénera | áno | áno |
 | Zverenci `/zverenci` | presmeruje na prihlásenie | 403 | svoji zverenci a žiadosti | všetci zverenci a ich tréneri |
 | Výsledky zverenca `/zverenec/<id>` | presmeruje na prihlásenie | len svoje | len potvrdení zverenci | všetci |
+| Kalendár `/kalendar/<id>`, tréning `/trening/<id>` | presmeruje na prihlásenie | len svoj, zapisuje | len potvrdení zverenci, plánuje | všetci |
+| Graf výsledkov `/graf/<id>` | presmeruje na prihlásenie | len svoj | len potvrdení zverenci | všetci |
 | Analýza videa `/video`, výsledok `/analyza/<id>` | presmeruje na prihlásenie | len svoje | len potvrdení zverenci | všetci |
 | Používatelia `/admin` | presmeruje na prihlásenie | 403 | 403 | áno |
 
@@ -70,6 +72,19 @@ Pri registrácii si človek vyberie, či je zverenec alebo tréner. Administrát
    dátum a preteky. Výsledok sa dá upraviť aj zmazať.
 4. Osobný rekord je najlepší čas v každej disciplíne. Neukladá sa, appka ho vždy vypočíta z výsledkov.
 5. Spojenie môže kedykoľvek zrušiť tréner aj zverenec. Výsledky ostanú zverencovi.
+6. **Vývoj výkonnosti:** v každej disciplíne s aspoň dvoma výsledkami je graf časov podľa dátumu. Rýchlejší čas
+   je hore a prerušovaná čiara ukazuje osobný rekord.
+
+### Kalendár tréningov
+
+1. Tréner otvorí kalendár zverenca (Zverenci → Kalendár) a do dňa naplánuje tréning, napríklad
+   „6 × 200 m, pauza 3 min“.
+2. Zverenec ho vidí vo svojom kalendári (menu Kalendár). Po tréningu ho otvorí, označí „splnil som“ alebo
+   „nesplnil som“ a napíše, čo naozaj odbehal a ako sa cítil.
+3. Zverenec si môže zapísať aj tréning, ktorý nikto neplánoval (napríklad výbeh). Ten je hneď splnený.
+4. Farby: sivá = naplánovaný, zelená = splnený, červená = nesplnený. Nad kalendárom je, koľko naplánovaných
+   tréningov zverenec v mesiaci splnil, a pod ním zoznam tréningov s celým textom.
+5. Plán mení tréner, zápis o splnení len zverenec. Zmazať tréning môže ten, kto ho zapísal, a administrátor.
 
 ### Analýza videa
 
@@ -106,7 +121,7 @@ medzičas od prvej po poslednú prekážku zmenil.
 |---|---|
 | `app.py` | Flask appka: stránky (routy), registrácia, prihlásenie, kontrola rolí, zverenci a výsledky |
 | `databaza.py` | funkcia `sql()`, ktorá vykoná SQL príkaz v databáze SQLite, a vytvorenie tabuliek |
-| `casy.py` | prevod času medzi textom a sekundami (1:52.30 ↔ 112.3), dátum po slovensky, zoznam disciplín |
+| `casy.py` | prevod času medzi textom a sekundami (1:52.30 ↔ 112.3), dátum po slovensky, názvy mesiacov, zoznam disciplín |
 | `kostra.py` | číta video (OpenCV), na každej snímke nájde kostru bežca (MediaPipe) a uloží obrázky dopadov |
 | `kroky.py` | z bodov kostry nájde dopady a odrazy, vypočíta kroky, rýchlosť a uhly (bez videa, dá sa testovať) |
 | `technika.py` | pásma z literatúry a hodnotenie techniky |
@@ -128,6 +143,7 @@ medzičas od prvej po poslednú prekážku zmenil.
 | `trener_zverenec` | `id`, `trener_id`, `zverenec_id`, `potvrdene` | ktorý tréner trénuje ktorého zverenca (0 = žiadosť čaká, 1 = potvrdené) |
 | `vysledok` | `id`, `zverenec_id`, `disciplina`, `cas`, `datum`, `preteky` | výsledky z pretekov, čas v sekundách |
 | `analyza` | `id`, `zverenec_id`, `kod`, `nazov`, `datum`, `vysledok` | analýzy videa, výsledky ako JSON text |
+| `trening` | `id`, `zverenec_id`, `zadal_id`, `datum`, `plan`, `splnene`, `zapis` | tréningy v kalendári: plán od trénera a zápis zverenca (`splnene` prázdne / 1 / 0) |
 
 `trener_id`, `zverenec_id` sú cudzie kľúče: číslo, ktoré ukazuje na riadok v tabuľke `pouzivatel`. Zverenec má
 najviac jedného trénera (`zverenec_id` je `UNIQUE`). Čas je uložený v sekundách, aby sa dal porovnať. Osobné rekordy
@@ -139,6 +155,17 @@ SELECT disciplina, MIN(cas) AS najlepsi FROM vysledok WHERE zverenec_id = ? GROU
 
 `GROUP BY` rozdelí výsledky podľa disciplíny a `MIN` z každej skupiny vyberie najmenší čas. Hodnoty idú do SQL
 príkazov cez `?`, takže nikto nemôže cez formulár podstrčiť vlastný SQL príkaz (SQL injection).
+
+### Kalendár a grafy krok za krokom
+
+- **Mesiac v kalendári:** modul `calendar`, ktorý je priamo v Pythone, vráti týždne mesiaca od pondelka po nedeľu
+  (`calendar.Calendar().monthdatescalendar(2026, 11)`). Šablóna z nich nakreslí tabuľku 7 stĺpcov. Rok a mesiac sú
+  v adrese (`/kalendar/3?rok=2026&mesiac=12`), takže šípky sú obyčajné odkazy bez JavaScriptu.
+- **Tréningy mesiaca** načíta jeden SQL príkaz s `datum BETWEEN prvý_deň AND posledný_deň` a Python ich roztriedi
+  do slovníka dátum → tréningy.
+- **Graf** kreslí knižnica matplotlib priamo na serveri: `Figure` → `plot(dátumy, časy)` → `savefig` do pamäte →
+  stránka `/graf/<id>` vráti obrázok PNG. Na stránke zverenca je to obyčajný `<img>`. Os časov je otočená
+  (rýchlejší čas hore) a popisy osí používajú tie isté funkcie ako zvyšok appky (1:52.30, 14. 6. 2026).
 
 ### Analýza videa krok za krokom
 
@@ -291,6 +318,7 @@ Pribudne vo fáze 7.
 - Model sa učil na behu po páse rýchlosťou 2,5 až 5 m/s. Šprint (8 až 10 m/s) v dátach nie je, preto ho treba
   overiť na vlastných videách s ručne označenými dopadmi.
 - Pri 25 až 30 fps trvá jedna snímka 33 až 40 ms, preto je dĺžka kontaktu len orientačná.
+- Na úzkom displeji mobilu sa kalendár posúva do strany. Pod ním je preto zoznam tréningov mesiaca.
 - Detektor prekážok sa učil na záberoch z TV, kde kamera snímala prekážky spredu alebo šikmo. Z boku, ako točí
   appka, vyzerá prekážka inak (priečka smeruje do kamery). Treba ho preto overiť na vlastných videách
   a doučiť na snímkach z nich. Ak prekážku nenájde, v tabuľke je pri odraze a dopade pomlčka.
@@ -299,7 +327,7 @@ Pribudne vo fáze 7.
 
     pytest
 
-V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 31 testov:
+V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 37 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -316,6 +344,9 @@ V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 31 testov:
   nohu a pri šprinte žiadnu prekážku; odraz a dopad sa merajú od správnej prekážky (nie z inej dráhy, nie od
   prekážky, ktorú už preskočil, aj pri behu doľava) a detektor nájde aspoň 2 z 3 ručne označených prekážok na
   snímke z videa, ktoré pri učení nevidel.
+- **Fáza 5:** tréner naplánuje tréning a zverenec ho splní (v kalendári je „Splnené 1 z 1“ a tréner vidí zápis),
+  zverenec si zapíše vlastný tréning, cudzí kalendár a tréning sú zakázané, zverenec nezmaže plán trénera, zlý
+  dátum sa neuloží; graf je obrázok PNG, pri disciplíne bez výsledkov vráti 404 a cudzí graf 403.
 
 Každý test má vlastnú prázdnu databázu.
 
@@ -329,5 +360,6 @@ Každý test má vlastnú prázdnu databázu.
 | Počítačové videnie | MediaPipe 1.2.3 (Pose Landmarker, 33 bodov kostry), OpenCV (čítanie videa, kreslenie kostry) |
 | Strojové učenie | scikit-learn 1.9 (Random Forest), dáta FootNet (80 bežcov, silomer) |
 | Detekcia prekážok | Ultralytics 8.4 (YOLO11n), pri príprave dát učiteľ D-FINE (Objects365) |
+| Grafy a kalendár | matplotlib 3.11 (obrázok PNG kreslený na serveri), modul `calendar` z Pythonu |
 | Testy | pytest |
 | Nástroje | Git a GitHub, VS Code |

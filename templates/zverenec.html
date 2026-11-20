@@ -5,6 +5,7 @@
   {% else %}
     <h1>{{ zverenec.meno }}</h1>
   {% endif %}
+  <a class="btn btn-outline-primary" href="{{ url_for('kalendar', zverenec_id=zverenec.id) }}">Kalendár tréningov</a>
 
   <h2 class="h4 mt-4">Osobné rekordy</h2>
   {% if rekordy %}
@@ -18,6 +19,20 @@
     </table>
   {% else %}
     <p>Osobné rekordy sa ukážu po prvom výsledku.</p>
+  {% endif %}
+
+  {# Graf je pri disciplíne, v ktorej sú aspoň 2 výsledky. Obrázok kreslí stránka /graf. #}
+  {% set s_grafom = rekordy | selectattr("pocet", ">=", 2) | list %}
+  {% if s_grafom %}
+    <h2 class="h4 mt-4">Vývoj výkonnosti</h2>
+    <div class="row g-3">
+      {% for r in s_grafom %}
+        <div class="col-lg-6">
+          <img class="img-fluid border rounded" alt="Graf časov: {{ r.disciplina }}"
+               src="{{ url_for('graf', zverenec_id=zverenec.id, disciplina=r.disciplina) }}">
+        </div>
+      {% endfor %}
+    </div>
   {% endif %}
 
   <h2 class="h4 mt-4">Pridať výsledok</h2>

@@ -36,3 +36,15 @@ CREATE TABLE IF NOT EXISTS analyza (
     datum       TEXT NOT NULL DEFAULT (date('now', 'localtime')),
     vysledok    TEXT NOT NULL                                       -- výsledky (kroky, priemery) ako JSON
 );
+
+-- Tréningy v kalendári. Tréner tréning naplánuje, zverenec potom zapíše, či ho splnil a ako sa cítil.
+-- Zverenec si môže zapísať aj tréning, ktorý nikto neplánoval (vtedy je plán prázdny).
+CREATE TABLE IF NOT EXISTS trening (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    zverenec_id INTEGER NOT NULL REFERENCES pouzivatel(id),  -- koho tréning
+    zadal_id    INTEGER NOT NULL REFERENCES pouzivatel(id),  -- kto ho dal do kalendára (tréner alebo zverenec)
+    datum       TEXT NOT NULL,                               -- napríklad 2026-11-24
+    plan        TEXT NOT NULL DEFAULT '',                    -- čo má odbehať, napríklad 6 × 200 m, pauza 3 min
+    splnene     INTEGER,                                     -- prázdne = zatiaľ nevyplnené, 1 = splnil, 0 = nesplnil
+    zapis       TEXT NOT NULL DEFAULT ''                     -- čo naozaj odbehal a ako sa cítil
+);

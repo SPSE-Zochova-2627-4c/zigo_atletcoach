@@ -1,13 +1,18 @@
 # AtletCoach – hlavný súbor appky. Spustíš ho príkazom: python app.py
+import calendar
+import io
 import json
 import os
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
-from flask import Flask, abort, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import (Flask, Response, abort, flash, redirect, render_template, request, send_from_directory, session,
+                   url_for)
+from matplotlib.dates import num2date
+from matplotlib.figure import Figure
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from casy import DISCIPLINY, cas_na_sekundy, datum_sk, sekundy_na_cas
+from casy import DISCIPLINY, MESIACE, cas_na_sekundy, datum_sk, sekundy_na_cas
 from databaza import sql, vytvor_tabulky
 from kostra import analyzuj_video
 from prekazky import DISCIPLINY_PREKAZKY
@@ -210,14 +215,20 @@ def vysledok_z_formulara():
     return {"disciplina": disciplina, "cas": cas, "datum": datum, "preteky": request.form["preteky"].strip()}
 
 
-@app.route("/zverenec/<int:zverenec_id>", methods=["GET", "POST"])
-def zverenec(zverenec_id):
-    ja = len_pre("zverenec", "trener", "admin")
+def najdi_zverenca(zverenec_id, ja):
+    """Nájde zverenca. Ak naň nemáš právo, zastaví stránku chybou 403, ak neexistuje, chybou 404."""
     if not moze_vidiet(ja, zverenec_id):
         abort(403)
     najdeni = sql("SELECT * FROM pouzivatel WHERE id = ? AND rola = 'zverenec'", (zverenec_id,))
     if not najdeni:
         abort(404)                               # 404 = taký zverenec neexistuje
+    return najdeni[0]
+
+
+@app.route("/zverenec/<int:zverenec_id>", methods=["GET", "POST"])
+def zverenec(zverenec_id):
+    ja = len_pre("zverenec", "trener", "admin")
+    zaznam = najdi_zverenca(zverenec_id, ja)
     if request.method == "POST":                 # pridanie výsledku
         v = vysledok_z_formulara()
         if v:
@@ -226,7 +237,7 @@ def zverenec(zverenec_id):
             flash("Výsledok je pridaný.")
         return redirect(url_for("zverenec", zverenec_id=zverenec_id))
     rekordy = sql("""
-        SELECT disciplina, MIN(cas) AS najlepsi
+        SELECT disciplina, MIN(cas) AS najlepsi, COUNT(*) AS pocet
         FROM vysledok
         WHERE zverenec_id = ?
         GROUP BY disciplina
@@ -234,7 +245,7 @@ def zverenec(zverenec_id):
     """, (zverenec_id,))                         # osobný rekord = najlepší (najmenší) čas v každej disciplíne
     vysledky = sql("SELECT * FROM vysledok WHERE zverenec_id = ? ORDER BY datum DESC", (zverenec_id,))
     analyzy = sql("SELECT id, nazov, datum FROM analyza WHERE zverenec_id = ? ORDER BY id DESC", (zverenec_id,))
-    return render_template("zverenec.html", zverenec=najdeni[0], rekordy=rekordy, vysledky=vysledky,
+    return render_template("zverenec.html", zverenec=zaznam, rekordy=rekordy, vysledky=vysledky,
                            analyzy=analyzy, discipliny=DISCIPLINY, dnes=date.today().isoformat())
 
 
@@ -269,6 +280,139 @@ def zmazat_vysledok(vysledok_id):
     sql("DELETE FROM vysledok WHERE id = ?", (vysledok_id,))
     flash("Výsledok je zmazaný.")
     return redirect(url_for("zverenec", zverenec_id=vysledok["zverenec_id"]))
+
+
+# ---------- Grafy výkonnosti ----------
+
+@app.route("/graf/<int:zverenec_id>")
+def graf(zverenec_id):
+    """Ako sa menil čas zverenca v jednej disciplíne. Graf nakreslí knižnica matplotlib ako obrázok PNG."""
+    ja = len_pre("zverenec", "trener", "admin")
+    najdi_zverenca(zverenec_id, ja)
+    disciplina = request.args.get("disciplina", "")         # z adresy /graf/3?disciplina=400 m
+    vysledky = sql("SELECT datum, cas FROM vysledok WHERE zverenec_id = ? AND disciplina = ? ORDER BY datum",
+                   (zverenec_id, disciplina))
+    if not vysledky:
+        abort(404)
+    datumy = [date.fromisoformat(v["datum"]) for v in vysledky]
+    casy = [v["cas"] for v in vysledky]
+    obrazok = Figure(figsize=(6, 3))                        # obrázok 6 × 3 palce
+    osi = obrazok.subplots()                                # do osí sa kreslí
+    osi.plot(datumy, casy, marker="o", color="#0d6efd")
+    osi.axhline(min(casy), linestyle="--", color="#198754", label=f"osobný rekord {sekundy_na_cas(min(casy))}")
+    osi.invert_yaxis()                                      # rýchlejší čas je hore
+    osi.yaxis.set_major_formatter(lambda sekundy, poradie: sekundy_na_cas(sekundy))   # 112.3 → 1:52.30
+    osi.xaxis.set_major_formatter(lambda x, poradie: datum_sk(num2date(x).date().isoformat()))   # 14. 6. 2026
+    osi.set_title(disciplina)
+    osi.legend()
+    osi.grid(alpha=0.3)
+    obrazok.autofmt_xdate()                                 # dátumy na osi x šikmo, aby sa neprekrývali
+    subor = io.BytesIO()                                    # „súbor“ v pamäti, nie na disku
+    obrazok.savefig(subor, format="png", dpi=100, bbox_inches="tight")
+    return Response(subor.getvalue(), mimetype="image/png")
+
+
+# ---------- Kalendár tréningov ----------
+
+def datum_z_textu(text):
+    """'2026-11-24' → dátum. Keď text nie je platný dátum, vráti None."""
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+@app.route("/kalendar/<int:zverenec_id>", methods=["GET", "POST"])
+def kalendar(zverenec_id):
+    ja = len_pre("zverenec", "trener", "admin")
+    zaznam = najdi_zverenca(zverenec_id, ja)
+    if request.method == "POST":                            # nový tréning
+        datum = datum_z_textu(request.form["datum"])
+        text = request.form["text"].strip()
+        if datum is None or not text:
+            flash("Vyplň dátum a čo sa má odbehať.")
+            return redirect(url_for("kalendar", zverenec_id=zverenec_id))
+        if ja["id"] == zverenec_id:                         # zverenec si zapisuje, čo odbehal
+            sql("INSERT INTO trening (zverenec_id, zadal_id, datum, zapis, splnene) VALUES (?, ?, ?, ?, 1)",
+                (zverenec_id, ja["id"], datum.isoformat(), text))
+            flash("Tréning je zapísaný.")
+        else:                                               # tréner (alebo administrátor) plánuje
+            sql("INSERT INTO trening (zverenec_id, zadal_id, datum, plan) VALUES (?, ?, ?, ?)",
+                (zverenec_id, ja["id"], datum.isoformat(), text))
+            flash("Tréning je naplánovaný.")
+        return redirect(url_for("kalendar", zverenec_id=zverenec_id, rok=datum.year, mesiac=datum.month))
+
+    dnes = date.today()
+    rok = request.args.get("rok", dnes.year, type=int)          # z adresy /kalendar/3?rok=2026&mesiac=11
+    mesiac = request.args.get("mesiac", dnes.month, type=int)
+    if not 1 <= mesiac <= 12 or not 2000 <= rok <= 2100:
+        rok, mesiac = dnes.year, dnes.month
+    tyzdne = calendar.Calendar().monthdatescalendar(rok, mesiac)   # týždne mesiaca, každý od pondelka po nedeľu
+    treningy = sql("SELECT * FROM trening WHERE zverenec_id = ? AND datum BETWEEN ? AND ? ORDER BY datum, id",
+                   (zverenec_id, tyzdne[0][0].isoformat(), tyzdne[-1][-1].isoformat()))
+    podla_dna = {}                                          # dátum → tréningy v ten deň
+    for t in treningy:
+        podla_dna.setdefault(t["datum"], []).append(t)
+    v_mesiaci = [t for t in treningy if t["datum"].startswith(f"{rok}-{mesiac:02d}")]   # bez dní susedných mesiacov
+    naplanovane = [t for t in v_mesiaci if t["plan"]]
+    splnene = [t for t in naplanovane if t["splnene"] == 1]
+    predosly = date(rok, mesiac, 1) - timedelta(days=1)    # posledný deň predošlého mesiaca
+    dalsi = date(rok, mesiac, 28) + timedelta(days=4)      # 28. + 4 dni je už určite ďalší mesiac
+    return render_template("kalendar.html", zverenec=zaznam, tyzdne=tyzdne, podla_dna=podla_dna, rok=rok,
+                           mesiac=mesiac, nazov_mesiaca=MESIACE[mesiac], predosly=predosly, dalsi=dalsi, dnes=dnes,
+                           v_mesiaci=v_mesiaci, naplanovane=len(naplanovane), splnene=len(splnene))
+
+
+def najdi_trening(trening_id, ja):
+    """Nájde tréning. Ak neexistuje, zastaví stránku chybou 404, ak naň nemáš právo, chybou 403."""
+    najdene = sql("SELECT * FROM trening WHERE id = ?", (trening_id,))
+    if not najdene:
+        abort(404)
+    if not moze_vidiet(ja, najdene[0]["zverenec_id"]):
+        abort(403)
+    return najdene[0]
+
+
+def do_kalendara(t):
+    """Presmeruje na mesiac v kalendári, v ktorom je tréning t (dátum 2026-11-24 → rok 2026, mesiac 11)."""
+    return redirect(url_for("kalendar", zverenec_id=t["zverenec_id"], rok=int(t["datum"][:4]),
+                            mesiac=int(t["datum"][5:7])))
+
+
+@app.route("/trening/<int:trening_id>", methods=["GET", "POST"])
+def trening(trening_id):
+    ja = len_pre("zverenec", "trener", "admin")
+    t = najdi_trening(trening_id, ja)
+    if request.method == "POST":
+        if ja["id"] == t["zverenec_id"]:                    # zverenec zapíše, ako tréning splnil
+            splnene = {"1": 1, "0": 0}.get(request.form.get("splnene"))   # nič nevybral = None
+            sql("UPDATE trening SET splnene = ?, zapis = ? WHERE id = ?",
+                (splnene, request.form["zapis"].strip(), trening_id))
+            flash("Zápis je uložený.")
+        else:                                               # tréner mení plán
+            if not t["plan"]:
+                abort(403)                                  # zápis, ktorý si zverenec urobil sám, tréner nemení
+            datum = datum_z_textu(request.form["datum"])
+            plan = request.form["plan"].strip()
+            if datum is None or not plan:
+                flash("Vyplň dátum a plán tréningu.")
+                return redirect(url_for("trening", trening_id=trening_id))
+            sql("UPDATE trening SET datum = ?, plan = ? WHERE id = ?", (datum.isoformat(), plan, trening_id))
+            flash("Plán je upravený.")
+        return do_kalendara(najdi_trening(trening_id, ja))   # znova načítaný, dátum sa mohol zmeniť
+    zadal = sql("SELECT meno FROM pouzivatel WHERE id = ?", (t["zadal_id"],))
+    return render_template("trening.html", t=t, zadal=zadal[0]["meno"] if zadal else "–")
+
+
+@app.route("/trening/<int:trening_id>/zmazat", methods=["POST"])
+def zmazat_trening(trening_id):
+    ja = len_pre("zverenec", "trener", "admin")
+    t = najdi_trening(trening_id, ja)
+    if ja["id"] != t["zadal_id"] and ja["rola"] != "admin":
+        abort(403)                                          # zmazať ho môže len ten, kto ho zadal
+    sql("DELETE FROM trening WHERE id = ?", (trening_id,))
+    flash("Tréning je zmazaný.")
+    return do_kalendara(t)
 
 
 # ---------- Analýza videa ----------

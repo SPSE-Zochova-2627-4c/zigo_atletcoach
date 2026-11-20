@@ -51,3 +51,10 @@
 - Čo nefungovalo a ako som to vyriešil: model YOLOE, ktorému sa prekážka len opíše slovom „hurdle“ alebo ukáže
   rámčekom, prekážky nenašiel. Učiteľ D-FINE považoval titulky v TV za prekážku a husté rady prekážok označil len
   čiastočne, preto sme také snímky vyradili alebo vzdialené rady zakryli.
+
+## 20. 11. 2026 – Fáza 5: kalendár tréningov a grafy výkonnosti (#15, #16)
+- Čo som robil: tabuľka `trening` (plán od trénera, zápis a splnenie od zverenca), kalendár po mesiacoch s farbami
+  (naplánovaný / splnený / nesplnený) a počtom splnených tréningov, stránka jedného tréningu, zverenec si môže
+  zapísať aj vlastný tréning. Graf časov v každej disciplíne kreslí matplotlib ako obrázok PNG. 37 testov.
+- Čo som sa naučil:
+- Čo nefungovalo a ako som to vyriešil:

@@ -18,6 +18,7 @@
         <ul class="navbar-nav me-auto">
           {% if ja and ja.rola == 'zverenec' %}
             <li class="nav-item"><a class="nav-link" href="{{ url_for('zverenec', zverenec_id=ja.id) }}">Moje výsledky</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('kalendar', zverenec_id=ja.id) }}">Kalendár</a></li>
           {% endif %}
           {% if ja and ja.rola in ['trener', 'admin'] %}
             <li class="nav-item"><a class="nav-link" href="{{ url_for('zverenci') }}">Zverenci</a></li>

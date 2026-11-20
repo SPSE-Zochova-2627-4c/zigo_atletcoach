@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Kalendár tréningov{% if zverenec.id != ja.id %}: {{ zverenec.meno }}{% endif %}</h1>
+
+  {# Prepínanie mesiacov: odkaz má v adrese rok a mesiac, napríklad ?rok=2026&mesiac=12 #}
+  <div class="d-flex align-items-center gap-2 my-3">
+    <a class="btn btn-outline-secondary" aria-label="Predošlý mesiac"
+       href="{{ url_for('kalendar', zverenec_id=zverenec.id, rok=predosly.year, mesiac=predosly.month) }}">‹</a>
+    <h2 class="h4 m-0 text-capitalize text-center" style="min-width: 10rem">{{ nazov_mesiaca }} {{ rok }}</h2>
+    <a class="btn btn-outline-secondary" aria-label="Ďalší mesiac"
+       href="{{ url_for('kalendar', zverenec_id=zverenec.id, rok=dalsi.year, mesiac=dalsi.month) }}">›</a>
+    <a class="btn btn-link" href="{{ url_for('kalendar', zverenec_id=zverenec.id) }}">Dnes</a>
+  </div>
+
+  {% if naplanovane %}
+    <p>Splnené {{ splnene }} z {{ naplanovane }} naplánovaných tréningov v tomto mesiaci.</p>
+  {% endif %}
+
+  <div class="table-responsive">
+    <table class="table table-bordered" style="table-layout: fixed; min-width: 42rem">
+      <thead>
+        <tr>{% for den in ["Po", "Ut", "St", "Št", "Pi", "So", "Ne"] %}<th class="text-center">{{ den }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for tyzden in tyzdne %}
+          <tr>
+            {% for den in tyzden %}
+              <td class="{% if den == dnes %}table-primary{% elif den.month != mesiac %}table-light text-body-tertiary{% endif %}"
+                  style="height: 6rem">
+                <div class="small">{{ den.day }}.</div>
+                {% for t in podla_dna.get(den.isoformat(), []) %}
+                  <a href="{{ url_for('trening', trening_id=t.id) }}"
+                     class="badge d-block text-start text-truncate text-decoration-none mb-1
+                            {% if t.splnene == 1 %}text-bg-success{% elif t.splnene == 0 %}text-bg-danger{% else %}text-bg-secondary{% endif %}">
+                    {{ t.plan or t.zapis }}</a>
+                {% endfor %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-body-secondary">
+    <span class="badge text-bg-secondary">sivá</span> naplánovaný,
+    <span class="badge text-bg-success">zelená</span> splnený,
+    <span class="badge text-bg-danger">červená</span> nesplnený. Kliknutím na tréning ho otvoríš.
+  </p>
+
+  {# Ten istý mesiac ako zoznam: celý text tréningu, pohodlnejšie na mobile #}
+  {% if v_mesiaci %}
+    <h2 class="h5 mt-4">Tréningy v tomto mesiaci</h2>
+    <div class="list-group">
+      {% for t in v_mesiaci %}
+        <a class="list-group-item list-group-item-action" href="{{ url_for('trening', trening_id=t.id) }}">
+          <span class="badge {% if t.splnene == 1 %}text-bg-success{% elif t.splnene == 0 %}text-bg-danger{% else %}text-bg-secondary{% endif %} me-2">
+            {{ t.datum | datum }}</span>
+          {{ t.plan or t.zapis }}
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {# Zverenec si zapisuje, čo odbehal. Tréner a administrátor plánujú. #}
+  <h2 class="h4 mt-4">{% if zverenec.id == ja.id %}Zapísať tréning{% else %}Naplánovať tréning{% endif %}</h2>
+  <form method="post" class="row g-2 align-items-end">
+    <div class="col-sm-4 col-lg-2">
+      <label class="form-label" for="datum">Dátum</label>
+      <input class="form-control" id="datum" name="datum" type="date" value="{{ dnes.isoformat() }}" required>
+    </div>
+    <div class="col-sm-8">
+      <label class="form-label" for="text">{% if zverenec.id == ja.id %}Čo som odbehal{% else %}Čo má odbehať{% endif %}</label>
+      <input class="form-control" id="text" name="text" placeholder="napríklad 6 × 200 m, pauza 3 min" required>
+    </div>
+    <div class="col-lg-2">
+      <button class="btn btn-primary w-100">{% if zverenec.id == ja.id %}Zapísať{% else %}Naplánovať{% endif %}</button>
+    </div>
+  </form>
+{% endblock %}
