@@ -1,0 +1,23 @@
+digraph AtletCoach {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.34, bgcolor="white", pad=0.06, newrank=true];
+  node  [shape=box, style="rounded,filled", fillcolor="white", color="#333333", penwidth=1.1,
+         fontname="DejaVu Sans", fontsize=11, margin="0.10,0.05"];
+  edge  [color="#333333", penwidth=1.0, fontname="DejaVu Sans", fontsize=9.5, arrowsize=0.7];
+
+  prehliadac [label="Prehliadač používateľa\n(tréner, zverenec, administrátor)"];
+  flask      [label="Flask (app.py)\nstránky, prihlásenie, roly", penwidth=2.0];
+  sablony    [label="Jinja + Bootstrap\nHTML stránka"];
+  databaza   [label="SQLite\natletcoach.db", shape=cylinder, style="filled"];
+  graf       [label="matplotlib\ngraf (PNG)"];
+  analyza    [label="Analýza videa\nOpenCV → MediaPipe → Random Forest\nhodnotenie techniky, YOLO11n: prekážky", fillcolor="#eeeeee"];
+
+  prehliadac -> flask [label=" požiadavka"];
+  flask -> prehliadac [label=" HTML stránka", constraint=false];
+  flask -> sablony;
+  flask -> databaza [label=" SQL", dir=both];
+  flask -> graf;
+  flask -> analyza [label=" nahraté video"];
+  analyza -> databaza [label=" výsledok\n (JSON)", constraint=false];
+  {rank=same; sablony; databaza; graf;}
+  databaza -> analyza [style=invis];
+}
