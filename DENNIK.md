@@ -109,3 +109,19 @@
 - Čo nefungovalo a ako som to vyriešil: predvolený tajný kľúč je verejne na GitHube, takže s ním by sa dalo
   sfalšovať prihlásenie. Server (`wsgi.py`) sa preto bez vlastného `SECRET_KEY` nespustí. Skutočný server
   s doménou zatiaľ nemám, appka je pripravená; na skúšku na mobile stačí tunel Cloudflare.
+
+## 4. 12. 2026 – Nový vzhľad, 2. verzia detektora prekážok, dokumentácia a prezentácia (#11, #7, #5)
+- Čo som robil: appka má vlastný vzhľad v `static/vzhlad.css` nad Bootstrapom: tmavomodrá plocha ako štadión
+  v noci, obsah na svetlých paneloch, oranžovočervená farba dráhy len na tlačidlá, veľké tenké nadpisy s jedným
+  slovom kurzívou. Na domovskej stránke a pri prihlásení sú moje fotky z MS U20 v Eugene. Stránka zverenca má
+  osobné rekordy ako dlaždice aj s dátumom a čistejšie grafy. Druhá verzia detektora prekážok sa učila aj na
+  67 fotkách z Wikimedia Commons (30 s prekážkami, 37 bez) a na tých istých testovacích snímkach je lepšia:
+  presnosť 0,58 → 0,73, mAP50 0,63 → 0,74. Dokumentácia je dopísaná celá (tabuľky, obrázky stránok, zdroje)
+  a prezentácia na obhajobu je v rovnakom štýle ako appka.
+- Čo som sa naučil: Bootstrap sa dá prefarbiť cez jeho premenné (`--bs-...`), netreba prepisovať každú triedu.
+  Fotky bez prekážky sú pri trénovaní detektora rovnako dôležité ako fotky s prekážkou: model sa z nich naučí,
+  čo prekážka nie je, a menej sa mýli. Pri jednom `MIN()` vráti SQLite aj ostatné stĺpce z riadku s minimom.
+- Čo nefungovalo a ako som to vyriešil: test detektora mal na testovacej snímke dve dvojice susedných prekážok
+  označené jedným rámčekom, takže lepší model, ktorý ich našiel správne ako dve, test nesplnil. Prekážky som
+  označil znova, každú zvlášť. Ultralytics uložil trénovanie do `runs/` namiesto `data/behy`, lebo relatívnu
+  cestu berie od svojho priečinka; teraz skript dáva celú cestu.
