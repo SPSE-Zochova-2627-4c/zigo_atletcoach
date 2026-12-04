@@ -49,7 +49,7 @@
                   <td>{{ v.disciplina }}</td>
                   <td>{{ v.cas | cas }}</td>
                   <td class="text-nowrap">{{ v.datum | datum }}</td>
-                  <td>{{ v.preteky }}</td>
+                  <td><div class="dlhy-text">{{ v.preteky }}</div></td>
                   <td>{{ v.zdroj }}{% if v.uz_je %} <span class="badge text-bg-secondary">už je v appke</span>{% endif %}</td>
                 </tr>
               {% endfor %}

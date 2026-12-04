@@ -73,7 +73,7 @@
             <td>
               {% if r.ok %}<span class="badge text-bg-success">v poriadku</span>
               {% elif r.ok is none %}–
-              {% else %}<span class="badge text-bg-warning">pozor</span> {{ r.tip }}{% endif %}
+              {% else %}<div class="dlhy-text"><span class="badge text-bg-warning">pozor</span> {{ r.tip }}</div>{% endif %}
             </td>
           </tr>
         {% endfor %}

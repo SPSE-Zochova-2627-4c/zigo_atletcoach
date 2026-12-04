@@ -1,17 +1,19 @@
 <!doctype html>
-<html lang="sk">
+<html lang="sk" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# data-bs-theme="dark" na <html>: Bootstrap 5.3 v tmavom režime, formuláre, tabuľky aj správy sú tmavé #}
   <title>AthleteCoach</title>
   <link rel="icon" href="data:,">  {# prázdna ikona, aby prehliadač nepýtal favicon.ico (chyba 404) #}
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
   {# náš vzhľad: farby, písmo a zaoblenie; musí byť až za Bootstrapom, aby ho prepísal #}
   <link rel="stylesheet" href="{{ url_for('static', filename='vzhlad.css') }}">
 </head>
-<body>
+{# trieda „domov“ dá domovská stránka: menu potom leží priamo na fotke #}
+<body class="{% block trieda %}{% endblock %}">
   {# Horné menu. Čo v ňom je, závisí od toho, či si prihlásený a akú máš rolu. #}
-  <nav class="navbar navbar-expand-md" data-bs-theme="dark">
+  <nav class="navbar navbar-expand-md">
     <div class="container-xxl px-3 px-md-5">
       <a class="navbar-brand" href="{{ url_for('domov') }}">Athlete<em>Coach</em></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
@@ -52,23 +54,22 @@
     </div>
   </nav>
 
+  {# Krátke správy pre používateľa, napríklad „Si prihlásený.“: sklenená karta vpravo dole, po chvíli zmizne #}
+  <div class="spravy" role="status">
+    {% for sprava in get_flashed_messages() %}
+      <div class="alert alert-info">{{ sprava }}</div>
+    {% endfor %}
+  </div>
+
   <main>
-    {# Úvod s fotkou na tmavom pozadí (má ho len domovská stránka) #}
+    {# Sekcie cez celú šírku: fotka, polovice s textom a fotkou (má ich len domovská stránka) #}
     {% block uvod %}{% endblock %}
 
     {# Hlavička stránky na tmavom: očko, veľký nadpis a hlavné tlačidlá. Keď ju stránka nemá, je prázdna a skrytá. #}
     <header class="hlavicka">{% block hlavicka %}{% endblock %}</header>
 
-    {# Svetlý hárok, na ktorom je obsah stránky #}
-    <div class="harok">
-      {# Krátke správy pre používateľa, napríklad „Si prihlásený.“ #}
-      {% for sprava in get_flashed_messages() %}
-        <div class="alert alert-info">{{ sprava }}</div>
-      {% endfor %}
-
-      {# Sem každá stránka vloží svoj obsah. #}
-      {% block obsah %}{% endblock %}
-    </div>
+    {# Obsah stránky: tmavé panely na tmavej ploche #}
+    <div class="obsah">{% block obsah %}{% endblock %}</div>  {# sem každá stránka vloží svoj obsah #}
   </main>
 
   <footer class="paticka">

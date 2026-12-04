@@ -89,7 +89,7 @@
                 <td class="text-nowrap">{{ v.datum | datum }}</td>
                 <td class="text-nowrap">{{ v.disciplina }}</td>
                 <td class="cas">{{ v.cas | cas }}</td>
-                <td class="text-body-secondary"><div class="preteky">{{ v.preteky }}</div></td>
+                <td class="text-body-secondary"><div class="dlhy-text">{{ v.preteky }}</div></td>
                 <td class="text-end text-nowrap">
                   <a class="btn btn-sm btn-tichy" href="{{ url_for('upravit_vysledok', vysledok_id=v.id) }}">Upraviť</a>
                   <form method="post" action="{{ url_for('zmazat_vysledok', vysledok_id=v.id) }}" class="d-inline"

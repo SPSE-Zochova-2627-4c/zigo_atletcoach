@@ -21,8 +21,10 @@
     </div>
     {# fotka štadióna len na širokej obrazovke (d-none = skrytá, d-lg-block = od šírky lg viditeľná) #}
     <div class="col-lg-5 offset-lg-1 d-none d-lg-block">
-      <img class="foto-karta" src="{{ url_for('static', filename='fotky/veza-hayward-field.webp') }}"
-           alt="Veža štadióna Hayward Field v Eugene v ostrom slnku" width="900" height="1599">
+      <div class="ramik foto-karta">
+        <img src="{{ url_for('static', filename='fotky/veza-hayward-field.webp') }}"
+             alt="Veža štadióna Hayward Field v Eugene v ostrom slnku" width="900" height="1599">
+      </div>
     </div>
   </div>
   </section>

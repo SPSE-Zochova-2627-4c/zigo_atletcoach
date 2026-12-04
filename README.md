@@ -545,7 +545,7 @@ Každý test má vlastnú prázdnu databázu.
 |---|---|
 | Jazyk a server | Python 3.13, Flask 3.1, šablóny Jinja |
 | Databáza | SQLite cez modul `sqlite3`, ktorý je priamo v Pythone |
-| Vzhľad | Bootstrap 5.3 a vlastný `static/vzhlad.css`: tmavomodrá plocha, obsah na svetlom „hárku“, oranžovočervená farba dráhy na tlačidlá, písma Inter Tight a Instrument Serif (licencia SIL OFL), všetko uložené v `static/` (funguje aj bez internetu) |
+| Vzhľad | Bootstrap 5.3 v tmavom režime (`data-bs-theme="dark"`) a vlastný `static/vzhlad.css` inšpirovaný stránkou rainmaker.com: tmavá zeleno-čierna plocha, neónová limetková farba na tlačidlá, nadpisy Instrument Serif a text Inter Tight (licencia SIL OFL), oblé tlačidlá, fotky s ozdobami v rohoch; všetko uložené v `static/` (funguje aj bez internetu) |
 | Počítačové videnie | MediaPipe 1.2.3 (Pose Landmarker, 33 bodov kostry), OpenCV (čítanie videa, kreslenie kostry) |
 | Strojové učenie | scikit-learn 1.9 (Random Forest), dáta FootNet (80 bežcov, silomer) |
 | Detekcia prekážok | Ultralytics 8.4 (YOLO11n), pri príprave dát učiteľ D-FINE (Objects365) |

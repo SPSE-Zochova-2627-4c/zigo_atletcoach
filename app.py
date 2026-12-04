@@ -408,8 +408,8 @@ def graf(zverenec_id):
     casy = [v["cas"] for v in vysledky]
     obrazok = Figure(figsize=(6, 3))                        # obrázok 6 × 3 palce
     osi = obrazok.subplots()                                # do osí sa kreslí
-    osi.plot(datumy, casy, marker="o", markersize=5, linewidth=2.2, color="#B4361C")   # tehlová ako tlačidlá appky
-    osi.axhline(min(casy), linestyle=(0, (4, 4)), linewidth=1, color="#12213B",
+    osi.plot(datumy, casy, marker="o", markersize=5, linewidth=2.2, color="#E5FF42")   # limetková ako tlačidlá appky
+    osi.axhline(min(casy), linestyle=(0, (4, 4)), linewidth=1, color="#DABA89",
                 label=f"osobný rekord {sekundy_na_cas(min(casy))}")
     if max(casy) - min(casy) < 0.2:                         # časy skoro rovnaké: os aspoň ±0,1 s, inak by sa
         osi.set_ylim(min(casy) - 0.1, max(casy) + 0.1)      # popisy opakovali (7.22, 7.22, 7.22…)
@@ -422,10 +422,10 @@ def graf(zverenec_id):
     for strana in ("top", "right"):                         # moderný vzhľad: bez horného a pravého okraja
         osi.spines[strana].set_visible(False)
     for strana in ("left", "bottom"):
-        osi.spines[strana].set_color("#C9C2B6")
-    osi.tick_params(colors="#4B5565", labelsize=8, length=0)
-    osi.grid(axis="y", color="#12213B", alpha=0.08)        # len vodorovné čiary
-    osi.legend(frameon=False, fontsize=8, labelcolor="#4B5565")
+        osi.spines[strana].set_color("#46604F")               # tlmená čiara na tmavom paneli
+    osi.tick_params(colors="#AEBBB3", labelsize=8, length=0)  # svetlosivé popisy, panel je tmavý
+    osi.grid(axis="y", color="#F5F5F1", alpha=0.1)         # len vodorovné čiary
+    osi.legend(frameon=False, fontsize=8, labelcolor="#AEBBB3")
     obrazok.autofmt_xdate()                                 # dátumy na osi x šikmo, aby sa neprekrývali
     subor = io.BytesIO()                                    # „súbor“ v pamäti, nie na disku
     obrazok.savefig(subor, format="png", dpi=160, bbox_inches="tight", transparent=True)   # ostrý, priehľadné pozadie

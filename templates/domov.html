@@ -1,70 +1,100 @@
 {% extends "base.html" %}
+{% block trieda %}domov{% endblock %}
 
 {% block uvod %}
-  {# Úvod: fotka z majstrovstiev sveta do 20 rokov v Eugene, nadpis je na nej #}
+  {# kam vedú odkazy: neprihlásený ide na prihlásenie, zverenec na svoje stránky, tréner na zoznam zverencov #}
+  {% set na_video = url_for('video') if ja else url_for('prihlasenie') %}
+  {% set na_stopky = url_for('stopky') if ja else url_for('prihlasenie') %}
+  {% set na_vysledky = url_for('zverenec', zverenec_id=ja.id) if ja and ja.rola == 'zverenec'
+                       else url_for('zverenci') if ja else url_for('prihlasenie') %}
+  {% set na_kalendar = url_for('kalendar', zverenec_id=ja.id) if ja and ja.rola == 'zverenec'
+                       else url_for('zverenci') if ja else url_for('prihlasenie') %}
+
+  {# 1. Úvod: fotka z majstrovstiev sveta do 20 rokov v Eugene cez celú obrazovku, cez ňu mriežka, nadpis v strede #}
   <section class="uvod-foto">
     <img src="{{ url_for('static', filename='fotky/beh-eugene.webp') }}" width="1600" height="1067"
          alt="Tomáš Žigo beží za Slovensko na majstrovstvách sveta do 20 rokov v Eugene 2026">
     <div class="uvod-text">
       <p class="ocko">Pre trénerov atletiky a ich bežcov</p>
-      <h1 class="velky-nadpis">Tréning, výsledky a technika behu <em>na jednom mieste</em></h1>
+      <h1 class="velky-nadpis">Tréning, výsledky a technika behu na jednom mieste.</h1>
       <p class="lead">Výsledky a osobné rekordy, kalendár tréningov, stopky s fotobunkou a rozbor behu z videa.</p>
-      {% if ja %}
-        <p>Si prihlásený ako <strong>{{ ja.meno }}</strong>, tvoja rola je <strong>{{ roly[ja.rola] }}</strong>.</p>
-        {% if ja.rola == 'zverenec' %}
-          <a class="btn btn-signal btn-lg" href="{{ url_for('zverenec', zverenec_id=ja.id) }}">Moje výsledky</a>
-          <a class="btn btn-signal-obrys btn-lg" href="{{ url_for('kalendar', zverenec_id=ja.id) }}">Kalendár</a>
+      <div class="uvod-tlacidla">
+        {% if ja and ja.rola == 'zverenec' %}
+          <a class="btn btn-primary btn-lg btn-sipka" href="{{ na_vysledky }}">Moje výsledky</a>
+          <a class="odkaz-sipka" href="{{ na_kalendar }}">Kalendár</a>
+        {% elif ja %}
+          <a class="btn btn-primary btn-lg btn-sipka" href="{{ url_for('zverenci') }}">Zverenci</a>
+          <a class="odkaz-sipka" href="{{ na_stopky }}">Stopky</a>
         {% else %}
-          <a class="btn btn-signal btn-lg" href="{{ url_for('zverenci') }}">Zverenci</a>
-          <a class="btn btn-signal-obrys btn-lg" href="{{ url_for('stopky') }}">Stopky</a>
+          <a class="btn btn-primary btn-lg btn-sipka" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a>
+          <a class="odkaz-sipka" href="{{ url_for('registracia') }}">Vytvoriť účet</a>
         {% endif %}
-      {% else %}
-        <a class="btn btn-signal btn-lg" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a>
-        <a class="btn btn-signal-obrys btn-lg" href="{{ url_for('registracia') }}">Vytvoriť účet</a>
+      </div>
+      {% if ja %}
+        <p class="mt-4 mb-0 small text-uppercase">Si prihlásený ako {{ ja.meno }} · {{ roly[ja.rola] }}</p>
       {% endif %}
     </div>
   </section>
-{% endblock %}
 
-{% block obsah %}
-  <section class="panel">
-  <p class="ocko">Čo aplikácia vie</p>
-  <h2 class="h1 mb-4">Štyri veci, ktoré tréner robí <em>každý týždeň</em></h2>
-  <div class="dlazdice">
-    <div class="dlazdica tmava">
-      <h3>Analýza behu z videa</h3>
-      <p>Kontakt so zemou, let, frekvencia, dĺžka kroku a uhly. Dopady a odrazy určí natrénovaný model, pri prekážkach aj medzičasy.</p>
+  {# 2. Čo aplikácia vie: text na piesku vľavo, fotka štadióna s rohmi vpravo #}
+  <section class="polka">
+    <div class="polka-text piesok">
+      <p class="ocko">Čo aplikácia vie</p>
+      <div class="polka-obsah">
+        <h2>Štyri veci, ktoré tréner robí <em>každý týždeň</em></h2>
+        <p>Výsledky z pretekov a osobné rekordy, kalendár tréningov, stopky s fotobunkou a rozbor techniky behu
+          z videa nahratého mobilom. Všetko v prehliadači na počítači aj na mobile, priamo na štadióne.</p>
+        <div class="polka-tlacidla">
+          <a class="btn btn-primary btn-sipka" href="{{ na_video }}">Analyzovať video</a>
+          <a class="btn btn-outline-primary" href="{{ na_vysledky }}">Výsledky</a>
+        </div>
+        <p class="slova-hlava">Funkcie →</p>
+        <nav class="slova" aria-label="Funkcie aplikácie">
+          <a href="{{ na_video }}">Video</a>
+          <a href="{{ na_stopky }}">Stopky</a>
+          <a href="{{ na_vysledky }}">Výsledky</a>
+          <a href="{{ na_kalendar }}">Kalendár</a>
+        </nav>
+      </div>
     </div>
-    <div class="dlazdica prechod">
-      <h3>Stopky s fotobunkou</h3>
-      <p>Kamera zastaví čas, keď bežec pretne čiaru v obraze. Zo spomaleného videa je čas presný na tisíciny.</p>
+    <div class="polka-foto ramik">
+      <img src="{{ url_for('static', filename='fotky/veza-hayward-field.webp') }}" width="900" height="1599"
+           alt="Veža štadióna Hayward Field v Eugene v ostrom slnku">
     </div>
-    <div class="dlazdica">
-      <h3>Výsledky a rekordy</h3>
-      <p>Výsledky z pretekov, osobné rekordy a grafy výkonnosti. Dajú sa načítať aj z profilu na World Athletics.</p>
-    </div>
-    <div class="dlazdica">
-      <h3>Kalendár tréningov</h3>
-      <p>Tréner tréning naplánuje, zverenec zapíše, či ho splnil a ako sa cítil.</p>
-    </div>
-  </div>
   </section>
 
-  {# O autorovi: fotky z Eugene #}
-  <section class="panel autor">
-    <div class="autor-fotky">
+  {# 3. Stopky: fotka z cieľa vľavo, text na tmavom vpravo s nadpisom v limetkovej #}
+  <section class="polka obratena">
+    <div class="polka-foto ramik">
       <img src="{{ url_for('static', filename='fotky/ciel-eugene.webp') }}" width="1600" height="1067"
            alt="Tomáš Žigo a francúzsky bežec v cieli na majstrovstvách sveta do 20 rokov v Eugene">
+    </div>
+    <div class="polka-text">
+      <p class="ocko">Stopky s fotobunkou</p>
+      <div class="polka-obsah">
+        <h2 class="nadpis-signal">Čas na <em>tisíciny</em></h2>
+        <p>Kamera mobilu zastaví čas, keď bežec pretne čiaru v obraze. Zo spomaleného videa (240 snímok za sekundu)
+          je meranie presné na 0,004 s a appka zloží aj cieľovú fotografiu ako na pretekoch.</p>
+        <div class="polka-tlacidla"><a class="odkaz-sipka" href="{{ na_stopky }}">Spustiť stopky</a></div>
+      </div>
+    </div>
+  </section>
+
+  {# 4. O autorovi: text so zlatým nadpisom vľavo, fotka slovenského tímu v Eugene vpravo #}
+  <section class="polka">
+    <div class="polka-text">
+      <p class="ocko zlate">O autorovi</p>
+      <div class="polka-obsah">
+        <h2 class="nadpis-zlaty">Aplikáciu robí <em>bežec</em></h2>
+        <p>AthleteCoach je maturitný projekt Tomáša Žiga zo SPŠE Zochova 9 v Bratislave. Tomáš je šprintér na 400 m
+          a reprezentant Slovenska, v roku 2026 bežal na majstrovstvách sveta do 20 rokov v Eugene.</p>
+        <p class="mb-0">S potrebou takéhoto nástroja sa stretáva na vlastných tréningoch: výsledky, tréningy
+          a rozbor techniky chce mať s trénerom na jednom mieste.</p>
+      </div>
+    </div>
+    <div class="polka-foto ramik zlaty">
       <img src="{{ url_for('static', filename='fotky/tim-eugene.webp') }}" width="900" height="1599"
            alt="Štyria slovenskí atléti na dráhe štadióna Hayward Field v Eugene">
-    </div>
-    <div>
-      <p class="ocko">O autorovi</p>
-      <h2 class="h1">Aplikáciu robí <em>bežec</em></h2>
-      <p>AthleteCoach je maturitný projekt Tomáša Žiga zo SPŠE Zochova 9 v Bratislave. Tomáš je šprintér na 400 m
-        a reprezentant Slovenska, v roku 2026 bežal na majstrovstvách sveta do 20 rokov v Eugene.</p>
-      <p class="mb-0">S potrebou takéhoto nástroja sa stretáva na vlastných tréningoch: výsledky, tréningy
-        a rozbor techniky chce mať s trénerom na jednom mieste.</p>
     </div>
   </section>
 {% endblock %}
