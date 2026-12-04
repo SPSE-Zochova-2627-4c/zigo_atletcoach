@@ -308,24 +308,30 @@ objektov **YOLO11n** (`model_prekazky.pt`). Dostane obrázok a vráti rámčeky 
   vynechal a z hustých radov prekážok (8 dráh × 10 prekážok) označil len časť. Každá snímka bola skontrolovaná
   (`trenovanie/kontrola_prekazok.json`): 17 snímok s dobrými rámčekmi (pri 7 z nich sú vzdialené neoznačené rady
   zakryté sivou), 25 snímok bez prekážky (štartové bloky, oslavy, titulky v TV). Ostatné snímky sú vyradené.
+- **Druhá verzia:** k snímkam z videí pribudlo 67 fotografií z Wikimedia Commons z rôznych pretekov, uhlov
+  a rokov: 30 s prekážkami a 37 bez prekážky (`trenovanie/oznac_fotky.py`). Rámčeky nakreslil učiteľ D-FINE
+  a každú fotku som skontroloval okom (`trenovanie/kontrola_fotiek.json`). Autor a licencia každej fotky sú
+  v `trenovanie/fotky_zdroje.md`.
 - **Trénovanie:** YOLO11n predtrénovaný na datasete COCO (80 druhov vecí, prekážka medzi nimi nie je) sa doučil
-  len na prekážky: 60 epoch, obrázky 640 px (`trenovanie/trenuj_prekazky.py`).
+  len na prekážky: najviac 60 epoch, obrázky 640 px (`trenovanie/trenuj_prekazky.py`).
 - **Poctivý test:** celé video 110 m prek. mužov z Lausanne (46 prekážok) a 5 snímok s titulkami v TV model pri
-  učení nevidel.
+  učení nevidel. Obe verzie sú otestované na tých istých snímkach.
 
-| Miera | Hodnota | Čo znamená |
-|---|---|---|
-| Presnosť (precision) | 0,58 | koľko nájdených rámčekov je naozaj prekážka |
-| Úplnosť (recall) | 0,62 | koľko prekážok model našiel |
-| mAP50 | 0,63 | celková známka, rámček sa počíta pri prekryve aspoň 50 % |
+| Miera | 1. verzia (32 snímok) | 2. verzia (+ 67 fotiek) | Čo znamená |
+|---|---|---|---|
+| Presnosť (precision) | 0,58 | 0,73 | koľko nájdených rámčekov je naozaj prekážka |
+| Úplnosť (recall) | 0,62 | 0,65 | koľko prekážok model našiel |
+| mAP50 | 0,63 | 0,74 | celková známka, rámček sa počíta pri prekryve aspoň 50 % |
 
-Na titulkoch v TV model nenašiel nič. Na testovacích snímkach sa vyberala aj najlepšia epocha, takže čísla sú
-skôr optimistické. Je to prvá verzia z 12 trénovacích snímok s prekážkami. Čo ju zlepší, je v kapitole 5.
+Druhá verzia je lepšia vo všetkých mierach, najviac v presnosti, lebo fotky bez prekážky ju naučili, čo prekážka
+nie je. Appka preto používa druhú verziu. Na testovacích snímkach sa vyberala aj najlepšia epocha, takže čísla sú
+skôr optimistické. Podrobnosti sú v `trenovanie/vysledky_prekazky.md` a `trenovanie/vysledky_prekazky_v2.md`.
 
-Dáta sa pripravia skriptom `trenovanie/priprav_prekazky.py` a model sa natrénuje znova príkazom
-(na Macu s čipom M pár minút, na procesore asi 15 minút):
+Dáta sa pripravia skriptami `trenovanie/priprav_prekazky.py` a `trenovanie/oznac_fotky.py` a model sa natrénuje
+znova príkazom (na Macu s čipom M pár minút, na procesore asi pol hodiny):
 
-    python trenovanie/trenuj_prekazky.py
+    python trenovanie/trenuj_prekazky.py                                   (1. verzia)
+    python trenovanie/trenuj_prekazky.py data/prekazky_v2/data.yaml prekazky_v2   (2. verzia)
 
 ### Fotobunka krok za krokom
 
@@ -509,7 +515,7 @@ a `test_zalohy.py` je 69 testov:
   chybu dopadu aj odrazu pod 15 ms (240 fps) a pod 30 ms (30 fps), pohyb kamery výsledok nezmení; na umelom
   prekážkovom behu nájde prechody, medzičas 1,10 s, rytmus 3 kroky a rovnakú odrazovú nohu, pri rytme 4 striedavú
   nohu a pri šprinte žiadnu prekážku; odraz a dopad sa merajú od správnej prekážky (nie z inej dráhy, nie od
-  prekážky, ktorú už preskočil, aj pri behu doľava) a detektor nájde aspoň 2 z 3 ručne označených prekážok na
+  prekážky, ktorú už preskočil, aj pri behu doľava) a detektor nájde aspoň 3 z 5 ručne označených prekážok na
   snímke z videa, ktoré pri učení nevidel.
 - **Fáza 5:** tréner naplánuje tréning a zverenec ho splní (v kalendári je „Splnené 1 z 1“ a tréner vidí zápis),
   zverenec si zapíše vlastný tréning, cudzí kalendár a tréning sú zakázané, zverenec nezmaže plán trénera, zlý

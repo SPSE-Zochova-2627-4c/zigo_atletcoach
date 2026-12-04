@@ -82,8 +82,9 @@ def test_vzdialenost_od_prekazky():
 
 def test_model_najde_prekazky_na_skutocnej_snimke():
     """Snímka z videa, ktoré model pri trénovaní nevidel (110 m prek. muži, Lausanne 2012, Wikimedia Commons).
-    Tri veľké prekážky na nej sme označili ručne."""
-    rucne = [[170, 60, 336, 137], [8, 72, 95, 148], [408, 50, 560, 128]]
+    Päť veľkých prekážok v predných dráhach sme označili ručne, každú zvlášť. (Pôvodne boli dve dvojice
+    susedných prekážok označené jedným rámčekom; 2. verzia detektora ich správne našla ako dve.)"""
+    rucne = [[8, 72, 95, 148], [172, 64, 249, 139], [249, 60, 332, 135], [410, 52, 482, 129], [482, 50, 558, 124]]
     ramceky = najdi_prekazky(cv2.imread("trenovanie/test_prekazky.jpg"))
 
     def prekryv(a, b):                                    # IoU: prienik / zjednotenie dvoch rámčekov
@@ -93,4 +94,4 @@ def test_model_najde_prekazky_na_skutocnej_snimke():
         return prienik / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - prienik)
 
     najdene = [r for r in rucne if any(prekryv(r, m) > 0.5 for m in ramceky)]
-    assert len(najdene) >= 2
+    assert len(najdene) >= 3                              # väčšinu (2. verzia nájde 4 z 5)

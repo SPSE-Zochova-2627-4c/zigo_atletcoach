@@ -9,3 +9,4 @@ data/
 *.task
 yolo11n.pt
 zalohy/
+runs/
