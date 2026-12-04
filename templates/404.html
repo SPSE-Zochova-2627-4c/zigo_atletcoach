@@ -1,5 +1,10 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <h1>Stránka <em>neexistuje</em></h1>
+{% endblock %}
+
+{% block obsah %}
+  <section class="panel">
   <p>Táto adresa neexistuje alebo bola zmazaná. <a href="{{ url_for('domov') }}">Späť domov</a></p>
+  </section>
 {% endblock %}

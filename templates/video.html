@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Technika behu</p>
   <h1>Analýza <em>videa</em></h1>
-  <p class="col-lg-8">Nahraj video behu. Appka nájde kostru bežca, dopady a odrazy chodidiel a vypočíta kontakt so zemou,
+  <p class="lead">Nahraj video behu. Appka nájde kostru bežca, dopady a odrazy chodidiel a vypočíta kontakt so zemou,
     let, frekvenciu, dĺžku kroku, rýchlosť a uhly v kĺboch.</p>
+{% endblock %}
 
+{% block obsah %}
+  <section class="panel">
   {% if zverenci %}
     <form method="post" enctype="multipart/form-data" class="col-md-8 col-lg-6">
       <div class="mb-3">
@@ -50,4 +53,5 @@
     <li>V zábere celé telo a aspoň 4 kroky, jeden bežec, beh v plnej rýchlosti (napríklad letmý úsek).</li>
     <li>Pri prekážkach aspoň 2 prekážky v zábere, aby appka zmerala medzičas a kroky medzi nimi.</li>
   </ul>
+  </section>
 {% endblock %}

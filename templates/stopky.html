@@ -1,11 +1,14 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Meranie času kamerou</p>
   <h1>Stopky s <em>fotobunkou</em></h1>
-  <p class="col-lg-8">Mobil na statíve sníma dráhu z boku. Keď bežec pretne červenú čiaru v obraze, stopky sa zastavia
+  <p class="lead">Mobil na statíve sníma dráhu z boku. Keď bežec pretne červenú čiaru v obraze, stopky sa zastavia
     ako pri fotobunke. Meria sa priamo v prehliadači, video sa nikam neposiela.
     Presnejšie meranie zo spomaleného videa je na stránke <a href="{{ url_for('stopky_video') }}">Stopky z videa</a>.</p>
+{% endblock %}
 
+{% block obsah %}
+  <section class="panel">
   <div class="row g-4">
     <div class="col-lg-7">
       <div class="position-relative">
@@ -81,4 +84,5 @@
     <li>Kamera v prehliadači funguje na tomto počítači (localhost) alebo cez zabezpečené pripojenie https://.</li>
   </ul>
   <script src="{{ url_for('static', filename='stopky.js') }}"></script>
+  </section>
 {% endblock %}

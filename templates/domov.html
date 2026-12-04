@@ -27,6 +27,7 @@
 {% endblock %}
 
 {% block obsah %}
+  <section class="panel">
   <p class="ocko">Čo aplikácia vie</p>
   <h2 class="h1 mb-4">Štyri veci, ktoré tréner robí <em>každý týždeň</em></h2>
   <div class="dlazdice">
@@ -47,9 +48,10 @@
       <p>Tréner tréning naplánuje, zverenec zapíše, či ho splnil a ako sa cítil.</p>
     </div>
   </div>
+  </section>
 
   {# O autorovi: fotky z Eugene #}
-  <section class="autor">
+  <section class="panel autor">
     <div class="autor-fotky">
       <img src="{{ url_for('static', filename='fotky/ciel-eugene.webp') }}" width="1600" height="1067"
            alt="Tomáš Žigo a francúzsky bežec v cieli na majstrovstvách sveta do 20 rokov v Eugene">

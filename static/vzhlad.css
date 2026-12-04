@@ -46,9 +46,9 @@
 :root {
   --ac-noc: #12213B;          /* tmavomodrá ako nočný štadión: pozadie, menu, päta */
   --ac-hlbka: #1C3155;        /* o stupeň svetlejšia plocha na tmavom */
-  --ac-papier: #F2EEE7;       /* teplý papier: hárok s obsahom */
+  --ac-papier: #EFEAE2;       /* teplý papier: hárok s obsahom */
   --ac-ovos: #E8E1D5;         /* tmavší papier: dlaždice a správy na hárku */
-  --ac-pole: #FBFAF7;         /* políčka formulárov a karty */
+  --ac-pole: #FCFBF8;         /* panely, políčka formulárov a karty */
   --ac-tartan: #FF6A3D;       /* farba dráhy: tlačidlá a značky na tmavom */
   --ac-tehla: #B4361C;        /* tmavší tartan: tlačidlá a odkazy na papieri */
   --ac-atrament: #12213B;     /* text na papieri */
@@ -108,17 +108,116 @@ body {
 /* ---------- hárok s obsahom: svetlý papier položený na tmavej ploche ---------- */
 main { padding: 0 0.75rem 0.75rem; }
 .harok {
-  --bs-body-bg: var(--ac-papier);           /* tabuľky a políčka vo vnútri hárku majú papierové pozadie */
+  --bs-body-bg: var(--ac-pole);             /* tabuľky a políčka vo vnútri hárku majú svetlé pozadie */
   max-width: 1320px;
   margin: 0 auto;
-  padding: 2rem 1.25rem;
+  padding: 0.75rem;
   background: var(--ac-papier);
   color: var(--ac-atrament);
-  border-radius: 12px;
+  border-radius: 16px;
 }
+.harok > .alert { margin-bottom: 0.75rem; }
+
+/* hlavička stránky na tmavom: očko, veľký nadpis, tlačidlá */
+.hlavicka {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2rem;
+  color: var(--ac-svetla);
+}
+.hlavicka:empty { display: none; }          /* stránka bez hlavičky (prihlásenie, domov) */
 @media (min-width: 768px) {
-  .harok { padding: 3rem; }
+  .hlavicka { padding: 2.5rem 3rem 3rem; }
 }
+.hlavicka .ocko { color: var(--ac-tartan); }
+.hlavicka h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 4.25rem);
+  color: var(--ac-svetla);
+}
+.hlavicka .lead { max-width: 46rem; margin: 1rem 0 0; color: var(--ac-svetla-siva); }
+.hlavicka-tlacidla { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.75rem; }
+
+/* panel: svetlá karta s jednou časťou stránky, panely ležia na hárku ako dlaždice */
+.panel {
+  margin-bottom: 0.75rem;
+  padding: 1.25rem;
+  border-radius: 12px;
+  background: var(--ac-pole);
+}
+.panel:last-child { margin-bottom: 0; }
+@media (min-width: 768px) {
+  .panel { padding: 2rem; }
+}
+.panel-hlava {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+.panel-hlava h2 { margin: 0; font-size: 1.6rem; font-weight: 300; }
+.mriezka-2 { display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
+.mriezka-2:last-child { margin-bottom: 0; }
+@media (min-width: 992px) {
+  .mriezka-2 { grid-template-columns: 1fr 1fr; }
+}
+.mriezka-2 > .panel { margin-bottom: 0; }
+.stitok {                                   /* malý štítok, napríklad „osobný rekord 47.40“ */
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  background: var(--ac-papier);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* osobné rekordy ako dlaždice */
+.rekordy {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+}
+.rekord {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 1.15rem;
+  border-radius: 8px;
+  background: var(--ac-papier);
+}
+.rekord.hlavna { background: var(--ac-noc); color: var(--ac-svetla); }   /* hlavná disciplína */
+.rekord-disciplina {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ac-tehla);
+}
+.rekord.hlavna .rekord-disciplina { color: var(--ac-tartan); }
+.rekord-cas {
+  font-size: 2.1rem;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.rekord-datum { font-size: 0.85rem; color: var(--ac-siva); }
+.rekord.hlavna .rekord-datum { color: var(--ac-svetla-siva); }
+.graf { display: block; width: 100%; height: auto; }
+
+/* zoznam odkazov (analýzy videa) */
+.zoznam-odkazov a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--ac-ciara);
+  color: var(--ac-atrament);
+  text-decoration: none;
+}
+.zoznam-odkazov a:last-child { border-bottom: 0; }
+.zoznam-odkazov a:hover span:first-child { color: var(--ac-tehla); }
 
 /* ---------- nadpisy: veľké, tenké, jedno slovo kurzívou ---------- */
 h1, .h1 {
@@ -232,6 +331,30 @@ h1 em, h2 em, .velky-nadpis em {
   --bs-btn-active-border-color: var(--ac-tartan);
 }
 
+/* tiché tlačidlá v tabuľkách: bez rámčeka, farba až pri prejdení myšou */
+.btn-tichy {
+  --bs-btn-color: var(--ac-atrament);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: var(--ac-atrament);
+  --bs-btn-hover-bg: var(--ac-papier);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: var(--ac-atrament);
+  --bs-btn-active-bg: var(--ac-ovos);
+  --bs-btn-active-border-color: transparent;
+}
+.btn-tichy-cerveny {
+  --bs-btn-color: var(--ac-tehla);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: #8F2A15;
+  --bs-btn-hover-bg: #F6E1D9;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: #8F2A15;
+  --bs-btn-active-bg: #F0CFC3;
+  --bs-btn-active-border-color: transparent;
+}
+
 /* ---------- formuláre ---------- */
 .form-control,
 .form-select {
@@ -259,14 +382,20 @@ h1 em, h2 em, .velky-nadpis em {
   --bs-table-bg: transparent;
   --bs-table-color: var(--ac-atrament);
   --bs-table-border-color: var(--ac-ciara);
+  margin-bottom: 0;
 }
+.table > :not(caption) > * > * { padding: 0.8rem 0.75rem; }
 .table > thead th {
-  font-size: 0.78rem;
+  padding-top: 0;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ac-siva);
 }
+.table > tbody > tr:last-child > * { border-bottom: 0; }
+.table > tbody > tr:hover > * { background-color: rgba(18, 33, 59, 0.035); }
+td.cas { font-weight: 600; font-variant-numeric: tabular-nums; }
 .table-primary {                            /* dnešný deň v kalendári */
   --bs-table-bg: #FFE2D7;
   --bs-table-color: var(--ac-atrament);
@@ -369,7 +498,6 @@ img.rounded, .img-thumbnail { border-radius: 8px !important; }
   display: grid;
   gap: 2rem;
   align-items: center;
-  margin-top: 4rem;
 }
 @media (min-width: 992px) {
   .autor { grid-template-columns: 1.3fr 1fr; gap: 3rem; }
@@ -401,5 +529,12 @@ img.rounded, .img-thumbnail { border-radius: 8px !important; }
   .paticka { padding: 1.5rem 3rem 2rem; }
 }
 
-/* grafy výkonnosti majú priehľadné pozadie, v rámčeku dostanú svetlé */
-img.border { background: var(--ac-pole); padding: 0.5rem; }
+/* štítky (badge): vlastné tóny, význam ostáva (zelená = v poriadku, žltá = pozor, červená = nesplnený) */
+.badge { font-weight: 600; border-radius: 4px; padding: 0.35em 0.55em; }
+.text-bg-success, .badge.bg-success { background-color: #1F7A4D !important; color: #FFFFFF !important; }
+.text-bg-warning, .badge.bg-warning { background-color: #F4B740 !important; color: var(--ac-atrament) !important; }
+.text-bg-danger, .badge.bg-danger { background-color: #C2352E !important; color: #FFFFFF !important; }
+.text-bg-secondary, .badge.bg-secondary { background-color: #6B7385 !important; color: #FFFFFF !important; }
+
+/* odkazy v hlavičke na tmavom majú farbu dráhy (tehlová by bola na tmavom málo čitateľná) */
+.hlavicka a:not(.btn) { color: var(--ac-tartan); }

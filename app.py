@@ -13,6 +13,7 @@ from flask import (Flask, Response, abort, flash, redirect, render_template, req
                    session, url_for)
 from matplotlib.dates import num2date
 from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from casy import DISCIPLINY, MESIACE, cas_na_sekundy, datum_sk, sekundy_na_cas
@@ -277,12 +278,13 @@ def zverenec(zverenec_id):
             flash("Výsledok je pridaný.")
         return redirect(url_for("zverenec", zverenec_id=zverenec_id))
     rekordy = sql("""
-        SELECT disciplina, MIN(cas) AS najlepsi, COUNT(*) AS pocet
+        SELECT disciplina, MIN(cas) AS najlepsi, datum, COUNT(*) AS pocet
         FROM vysledok
         WHERE zverenec_id = ?
         GROUP BY disciplina
         ORDER BY najlepsi
-    """, (zverenec_id,))                         # osobný rekord = najlepší (najmenší) čas v každej disciplíne
+    """, (zverenec_id,))                         # osobný rekord = najlepší (najmenší) čas v každej disciplíne;
+                                                 # pri jednom MIN dá SQLite datum z riadku s najlepším časom
     vysledky = sql("SELECT * FROM vysledok WHERE zverenec_id = ? ORDER BY datum DESC", (zverenec_id,))
     analyzy = sql("SELECT id, nazov, datum FROM analyza WHERE zverenec_id = ? ORDER BY id DESC", (zverenec_id,))
     merania = sql("SELECT * FROM meranie WHERE zverenec_id = ? ORDER BY datum DESC, id DESC", (zverenec_id,))
@@ -406,21 +408,27 @@ def graf(zverenec_id):
     casy = [v["cas"] for v in vysledky]
     obrazok = Figure(figsize=(6, 3))                        # obrázok 6 × 3 palce
     osi = obrazok.subplots()                                # do osí sa kreslí
-    osi.plot(datumy, casy, marker="o", color="#B4361C")          # tehlová ako tlačidlá appky
-    osi.axhline(min(casy), linestyle="--", color="#12213B", label=f"osobný rekord {sekundy_na_cas(min(casy))}")
+    osi.plot(datumy, casy, marker="o", markersize=5, linewidth=2.2, color="#B4361C")   # tehlová ako tlačidlá appky
+    osi.axhline(min(casy), linestyle=(0, (4, 4)), linewidth=1, color="#12213B",
+                label=f"osobný rekord {sekundy_na_cas(min(casy))}")
     if max(casy) - min(casy) < 0.2:                         # časy skoro rovnaké: os aspoň ±0,1 s, inak by sa
         osi.set_ylim(min(casy) - 0.1, max(casy) + 0.1)      # popisy opakovali (7.22, 7.22, 7.22…)
     if min(datumy) == max(datumy):                          # všetky výsledky v jeden deň: ukáž týždeň okolo
         osi.set_xlim(min(datumy) - timedelta(days=3), max(datumy) + timedelta(days=3))
     osi.invert_yaxis()                                      # rýchlejší čas je hore
+    osi.yaxis.set_major_locator(MaxNLocator(nbins=5, steps=[1, 2, 5, 10]))   # popisy po 0.05, 0.1, 0.2… s
     osi.yaxis.set_major_formatter(lambda sekundy, poradie: sekundy_na_cas(sekundy))   # 112.3 → 1:52.30
     osi.xaxis.set_major_formatter(lambda x, poradie: datum_sk(num2date(x).date().isoformat()))   # 14. 6. 2026
-    osi.set_title(disciplina)
-    osi.legend()
-    osi.grid(alpha=0.3)
+    for strana in ("top", "right"):                         # moderný vzhľad: bez horného a pravého okraja
+        osi.spines[strana].set_visible(False)
+    for strana in ("left", "bottom"):
+        osi.spines[strana].set_color("#C9C2B6")
+    osi.tick_params(colors="#4B5565", labelsize=8, length=0)
+    osi.grid(axis="y", color="#12213B", alpha=0.08)        # len vodorovné čiary
+    osi.legend(frameon=False, fontsize=8, labelcolor="#4B5565")
     obrazok.autofmt_xdate()                                 # dátumy na osi x šikmo, aby sa neprekrývali
     subor = io.BytesIO()                                    # „súbor“ v pamäti, nie na disku
-    obrazok.savefig(subor, format="png", dpi=100, bbox_inches="tight", transparent=True)   # priehľadné pozadie
+    obrazok.savefig(subor, format="png", dpi=160, bbox_inches="tight", transparent=True)   # ostrý, priehľadné pozadie
     return Response(subor.getvalue(), mimetype="image/png")
 
 

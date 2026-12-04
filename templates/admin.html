@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Administrátor</p>
   <h1>Všetci <em>používatelia</em></h1>
+{% endblock %}
+
+{% block obsah %}
+  <section class="panel">
   <p>Túto stránku vidí len administrátor. Môže tu zmeniť rolu komukoľvek okrem seba.</p>
   <div class="table-responsive">
     <table class="table align-middle">
@@ -34,4 +38,5 @@
   <p class="col-lg-8">Kópia celej databázy (používatelia, výsledky, tréningy, merania a výsledky analýz) ako jeden súbor.
     Videá a obrázky z analýz zálohuje na serveri každú noc skript <code>zalohuj.py</code>.</p>
   <a class="btn btn-outline-primary" href="{{ url_for('zaloha') }}">Stiahnuť zálohu databázy</a>
+  </section>
 {% endblock %}

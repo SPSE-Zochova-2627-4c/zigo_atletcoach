@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Účet</p>
   <h1>Môj <em>profil</em></h1>
+{% endblock %}
+
+{% block obsah %}
+  <section class="panel">
   <table class="table w-auto">
     <tr><th>Meno</th><td>{{ ja.meno }}</td></tr>
     <tr><th>Rola</th><td>{{ roly[ja.rola] }}</td></tr>
@@ -42,4 +46,5 @@
       <p>Zatiaľ nemáš trénera. Povedz trénerovi svoje používateľské meno <strong>{{ ja.meno }}</strong>, pošle ti žiadosť.</p>
     {% endif %}
   {% endif %}
+  </section>
 {% endblock %}

@@ -56,6 +56,9 @@
     {# Úvod s fotkou na tmavom pozadí (má ho len domovská stránka) #}
     {% block uvod %}{% endblock %}
 
+    {# Hlavička stránky na tmavom: očko, veľký nadpis a hlavné tlačidlá. Keď ju stránka nemá, je prázdna a skrytá. #}
+    <header class="hlavicka">{% block hlavicka %}{% endblock %}</header>
+
     {# Svetlý hárok, na ktorom je obsah stránky #}
     <div class="harok">
       {# Krátke správy pre používateľa, napríklad „Si prihlásený.“ #}

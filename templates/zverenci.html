@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Tréner</p>
   <h1>Moji <em>zverenci</em></h1>
+{% endblock %}
 
+{% block obsah %}
+  <section class="panel">
   {% if ja.rola == 'trener' %}
     <form method="post" class="row g-2 mb-4">
       <div class="col-auto">
@@ -62,4 +65,5 @@
   {% else %}
     <p>Zatiaľ tu nikto nie je. Zverenec sa najprv zaregistruje a povie ti svoje používateľské meno.</p>
   {% endif %}
+  </section>
 {% endblock %}

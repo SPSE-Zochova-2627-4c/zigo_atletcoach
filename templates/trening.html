@@ -1,9 +1,12 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Tréning</p>
   <h1>Tréning {{ t.datum | datum }}</h1>
-  <p class="text-body-secondary">Do kalendára zapísal: {{ zadal }}</p>
+  <p class="lead">Do kalendára zapísal: {{ zadal }}</p>
+{% endblock %}
 
+{% block obsah %}
+  <section class="panel">
   {% if t.plan %}
     <h2 class="h5">Plán</h2>
     <p>{{ t.plan }}</p>
@@ -65,4 +68,5 @@
       </form>
     {% endif %}
   </div>
+  </section>
 {% endblock %}

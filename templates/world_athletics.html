@@ -1,11 +1,14 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Import výsledkov</p>
   <h1>Import z <em>World Athletics</em></h1>
-  <p class="col-lg-8">Appka načíta osobné rekordy a výsledky z posledného roka z profilu na stránke
+  <p class="lead">Appka načíta osobné rekordy a výsledky z posledného roka z profilu na stránke
     <a href="https://worldathletics.org" rel="noopener">worldathletics.org</a> a pridá ich k výsledkom zverenca
     <strong>{{ zverenec.meno }}</strong>. Najprv ich ukáže a uložia sa len tie, ktoré zaškrtneš.</p>
+{% endblock %}
 
+{% block obsah %}
+  <section class="panel">
   <form method="get" class="row g-2 align-items-end col-lg-8 mb-4">
     <div class="col-sm-9">
       <label class="form-label" for="profil">Adresa profilu alebo číslo atléta</label>
@@ -71,4 +74,5 @@
       </details>
     {% endif %}
   {% endif %}
+  </section>
 {% endblock %}

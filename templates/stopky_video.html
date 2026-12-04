@@ -1,11 +1,14 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Meranie času zo spomaleného videa</p>
   <h1>Stopky z <em>videa</em></h1>
-  <p class="col-lg-8">Nahraj video, na ktorom bežec pretne čiaru. Appka nájde snímku, na ktorej bežec zakryje čiaru,
+  <p class="lead">Nahraj video, na ktorom bežec pretne čiaru. Appka nájde snímku, na ktorej bežec zakryje čiaru,
     a ukáže cieľovú fotografiu. So spomaleným videom (240 snímok za sekundu) je meranie presné na 0,004 s.
     Živé meranie kamerou je na stránke <a href="{{ url_for('stopky') }}">Stopky</a>.</p>
+{% endblock %}
 
+{% block obsah %}
+  <section class="panel">
   {% if v %}
     <h2 class="h4">Výsledok</h2>
     <p>Video má {{ v.snimok }} snímok, {{ v.fps }} snímok za sekundu (jedna snímka = {{ "%.3f" | format(1 / v.fps) }} s).</p>
@@ -106,4 +109,5 @@
       vtedy je v strede obrazu.</li>
   </ul>
   <script src="{{ url_for('static', filename='stopky.js') }}"></script>
+  </section>
 {% endblock %}

@@ -1,5 +1,10 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <h1>Sem nemáš <em>prístup</em></h1>
+{% endblock %}
+
+{% block obsah %}
+  <section class="panel">
   <p>Táto stránka je len pre inú rolu. <a href="{{ url_for('domov') }}">Späť domov</a></p>
+  </section>
 {% endblock %}

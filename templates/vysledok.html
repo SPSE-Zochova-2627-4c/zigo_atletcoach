@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Výsledok z pretekov</p>
   <h1>Upraviť <em>výsledok</em></h1>
+{% endblock %}
+
+{% block obsah %}
+  <section class="panel">
   <form method="post" class="col-md-6 col-lg-4">
     <div class="mb-3">
       <label class="form-label" for="disciplina">Disciplína</label>
@@ -26,4 +30,5 @@
     <button class="btn btn-primary">Uložiť</button>
     <a class="btn btn-link" href="{{ url_for('zverenec', zverenec_id=vysledok.zverenec_id) }}">Späť</a>
   </form>
+  </section>
 {% endblock %}

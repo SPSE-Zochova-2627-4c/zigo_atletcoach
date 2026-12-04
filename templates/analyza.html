@@ -1,15 +1,19 @@
 {% extends "base.html" %}
-{% block obsah %}
+{% block hlavicka %}
   <p class="ocko">Výsledok analýzy videa</p>
   <h1>Analýza <em>behu</em>: {{ zverenec.meno }}</h1>
-  <p class="text-body-secondary">{{ analyza.nazov }}, {{ analyza.datum | datum }}, {{ v.fps }} fps,
+  <p class="lead">{{ analyza.nazov }}, {{ analyza.datum | datum }}, {{ v.fps }} fps,
     {% set n = v.kroky | length %}{{ n }} {% if n == 1 %}dopad{% elif 2 <= n <= 4 %}dopady{% else %}dopadov{% endif %}.
     Dopady a odrazy určil
     {% if v.metoda == 'model' %}natrénovaný model (Random Forest){% else %}jednoduché pravidlo{% endif %}.</p>
+{% endblock %}
+
+{% block obsah %}
 
   {% if v.prekazky %}
     {% set z = v.prekazky.zhrnutie %}
-    <h2 class="h4 mt-4">Prekážky: {{ v.disciplina }}</h2>
+    <section class="panel">
+    <div class="panel-hlava"><h2>Prekážky: <em>{{ v.disciplina }}</em></h2></div>
     {% if v.prekazky.prechody %}
       <p>Prechodov cez prekážku na videu: {{ v.prekazky.prechody | length }}.
         {% if z %}Priemerný medzičas {{ "%.2f" | format(z.priemerny_medzicas) }} s,
@@ -46,13 +50,17 @@
         Kliknutím na číslo prekážky uvidíš snímku odrazu s nájdenými prekážkami (oranžové rámčeky).
         Pomlčka znamená, že model prekážku v dráhe bežca nenašiel.</p>
     {% else %}
-      <p>Prechod cez prekážku sa nenašiel. Natoč aspoň 2 prekážky z boku.</p>
+      <p class="mb-0">Prechod cez prekážku sa nenašiel. Natoč aspoň 2 prekážky z boku.</p>
     {% endif %}
+    </section>
   {% endif %}
 
   {% if not v.prekazky %}
-  <h2 class="h4 mt-4">Hodnotenie techniky</h2>
-  <p class="text-body-secondary">Pásma platia pre beh v plnej rýchlosti, nie pre štart a rozbeh.</p>
+  <section class="panel">
+  <div class="panel-hlava">
+    <h2>Hodnotenie <em>techniky</em></h2>
+    <span class="text-body-secondary">Pásma platia pre beh v plnej rýchlosti, nie pre štart a rozbeh.</span>
+  </div>
   <div class="table-responsive">
     <table class="table align-middle">
       <thead><tr><th>Veličina</th><th>Priemer</th><th>Dobré pásmo</th><th>Hodnotenie</th></tr></thead>
@@ -72,10 +80,11 @@
       </tbody>
     </table>
   </div>
-
+  </section>
   {% endif %}
 
-  <h2 class="h4 mt-4">Dopady s kostrou</h2>
+  <section class="panel">
+  <div class="panel-hlava"><h2>Dopady s <em>kostrou</em></h2></div>
   <div class="row g-3">
     {% for k in v.kroky[:8] %}
       <div class="col-6 col-md-4 col-lg-3">
@@ -88,8 +97,10 @@
       </div>
     {% endfor %}
   </div>
+  </section>
 
-  <h2 class="h4 mt-4">Všetky kroky</h2>
+  <section class="panel">
+  <div class="panel-hlava"><h2>Všetky <em>kroky</em></h2></div>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
@@ -114,6 +125,7 @@
       </tbody>
     </table>
   </div>
-  <p class="text-body-secondary small">Prázdne políčko znamená, že medzi dvoma dopadmi chýba dopad druhej nohy,
+  <p class="text-body-secondary small mt-3 mb-0">Prázdne políčko znamená, že medzi dvoma dopadmi chýba dopad druhej nohy,
     a preto sa let, dĺžka a rýchlosť tohto kroku nedali vypočítať.</p>
+  </section>
 {% endblock %}
