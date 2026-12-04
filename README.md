@@ -171,19 +171,26 @@ príkazov cez `?`, takže nikto nemôže cez formulár podstrčiť vlastný SQL 
 
 1. **Kostra.** OpenCV číta video snímku po snímke. MediaPipe Pose (model `pose_landmarker_full`, stiahne sa sám pri
    prvej analýze) na každej snímke nájde 33 bodov tela, napríklad bedrá, kolená, členky, päty a špičky.
-2. **Dopad a odraz.** Chodidlo na zemi stojí, takže voči panve ide dozadu rýchlosťou bežca. Appka vyhladí pohyb
+   Snímky, ktoré sú len kópiou predošlej (záznam obrazovky alebo televízny prenos prevedený z 50 na 60 fps), appka
+   vynechá a fps prepočíta. Kópia je snímka, ktorá sa od predošlej líši menej ako desatinou bežného rozdielu
+   v danom videu.
+2. **Oprava bodov.** MediaPipe pri zábere z boku občas zamení ľavú a pravú nohu. Appka preto sleduje nohy zo snímky
+   na snímku (`oprav_zamenu_noh`: poloha odhadnutá z dvoch predošlých snímok), krátke skoky bodov odstráni kĺzavým
+   mediánom (`odstran_skoky`) a kúsky jedného kontaktu tej istej nohy s medzerou pod 100 ms spojí (`spoj_kusky`).
+   Na videu z boku pri 240 fps s ručne označenými dopadmi tým klesla priemerná chyba dopadu a odrazu zo 40 na 19 ms.
+3. **Dopad a odraz.** Chodidlo na zemi stojí, takže voči panve ide dozadu rýchlosťou bežca. Appka vyhladí pohyb
    bodov (kĺzavý priemer) a pre každú snímku spočíta 3 čísla: rýchlosť chodidla a členka dopredu voči panve
    a rýchlosť chodidla hore, vydelené rýchlosťou bežca. Či je noha na zemi, rozhodne natrénovaný model
    (pozri nižšie). Prvá snímka na zemi je dopad, posledná je odraz. Keďže sa všetko meria voči panve, dopady
    nájde aj vtedy, keď kamera sleduje bežca.
-3. **Časy.** Kontakt = počet snímok na zemi / fps. Let = čas od odrazu po dopad druhej nohy. Frekvencia =
+4. **Časy.** Kontakt = počet snímok na zemi / fps. Let = čas od odrazu po dopad druhej nohy. Frekvencia =
    1 / čas od dopadu po dopad druhej nohy.
-4. **Dĺžky.** Mierka obrazu sa vypočíta z výšky bežca: stehno a holeň majú spolu asi 49 % výšky človeka
+5. **Dĺžky.** Mierka obrazu sa vypočíta z výšky bežca: stehno a holeň majú spolu asi 49 % výšky človeka
    (antropometrické tabuľky Drillisa a Continiho) a pri zábere z boku sa ich dĺžka takmer nemení. Dĺžka kroku =
    vzdialenosť miest, kde stáli chodidlá pri dvoch dopadoch po sebe. Rýchlosť = dĺžka kroku / čas kroku.
-5. **Uhly** pri dopade: koleno (bedro–koleno–členok, 180° = vystreté), holeň a trup ako odklon od zvislice
+6. **Uhly** pri dopade: koleno (bedro–koleno–členok, 180° = vystreté), holeň a trup ako odklon od zvislice
    (+ znamená dopredu).
-6. **Hodnotenie** porovná priemery s pásmami pre beh v plnej rýchlosti (Mann; Haugen a kol. 2019;
+7. **Hodnotenie** porovná priemery s pásmami pre beh v plnej rýchlosti (Mann; Haugen a kol. 2019;
    Weyand a kol. 2000).
 
 Body kostry z každej analýzy sa uložia do `data/analyzy`, aby sa model dal neskôr doučiť aj na vlastných videách.
@@ -318,6 +325,9 @@ Pribudne vo fáze 7.
 - Model sa učil na behu po páse rýchlosťou 2,5 až 5 m/s. Šprint (8 až 10 m/s) v dátach nie je, preto ho treba
   overiť na vlastných videách s ručne označenými dopadmi.
 - Pri 25 až 30 fps trvá jedna snímka 33 až 40 ms, preto je dĺžka kontaktu len orientačná.
+- Ak je v zábere viac bežcov, MediaPipe vyberie toho najviditeľnejšieho. Výber a sledovanie toho istého bežca je
+  v kóde pripravené (`vyber_bezca`), vo formulári zatiaľ nie: pri hľadaní viacerých postáv MediaPipe nesleduje
+  bežca plynulo a chyba dopadu a odrazu stúpne z 19 na 47 ms.
 - Na úzkom displeji mobilu sa kalendár posúva do strany. Pod ním je preto zoznam tréningov mesiaca.
 - Detektor prekážok sa učil na záberoch z TV, kde kamera snímala prekážky spredu alebo šikmo. Z boku, ako točí
   appka, vyzerá prekážka inak (priečka smeruje do kamery). Treba ho preto overiť na vlastných videách
@@ -327,7 +337,7 @@ Pribudne vo fáze 7.
 
     pytest
 
-V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 37 testov:
+V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 42 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -347,6 +357,9 @@ V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 37 testov:
 - **Fáza 5:** tréner naplánuje tréning a zverenec ho splní (v kalendári je „Splnené 1 z 1“ a tréner vidí zápis),
   zverenec si zapíše vlastný tréning, cudzí kalendár a tréning sú zakázané, zverenec nezmaže plán trénera, zlý
   dátum sa neuloží; graf je obrázok PNG, pri disciplíne bez výsledkov vráti 404 a cudzí graf 403.
+- **Presnejšie kroky (3. 12.):** zámena ľavej a pravej nohy sa opraví (aj na dlhšom úseku), krátky skok bodu
+  ani rozpadnutý kontakt nepokazia kroky, zopakované snímky sa vynechajú a appka sleduje stále toho istého bežca,
+  aj keď MediaPipe vráti postavy v inom poradí.
 
 Každý test má vlastnú prázdnu databázu.
 
