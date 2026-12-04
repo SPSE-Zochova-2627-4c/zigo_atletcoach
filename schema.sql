@@ -48,3 +48,13 @@ CREATE TABLE IF NOT EXISTS trening (
     splnene     INTEGER,                                     -- prázdne = zatiaľ nevyplnené, 1 = splnil, 0 = nesplnil
     zapis       TEXT NOT NULL DEFAULT ''                     -- čo naozaj odbehal a ako sa cítil
 );
+
+-- Merania stopkami s virtuálnou fotobunkou (živé stopky s kamerou alebo meranie z nahraného videa).
+CREATE TABLE IF NOT EXISTS meranie (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    zverenec_id INTEGER NOT NULL REFERENCES pouzivatel(id),         -- koho beh sa meral
+    datum       TEXT NOT NULL DEFAULT (date('now', 'localtime')),
+    usek        TEXT NOT NULL,                                      -- napríklad 30 m z polovysokého štartu
+    cas         REAL NOT NULL,                                      -- v sekundách, napríklad 3.95
+    sposob      TEXT NOT NULL                                       -- kamera (živé stopky) alebo video
+);

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Import z World Athletics</h1>
+  <p class="col-lg-8">Appka načíta osobné rekordy a výsledky z posledného roka z profilu na stránke
+    <a href="https://worldathletics.org" rel="noopener">worldathletics.org</a> a pridá ich k výsledkom zverenca
+    <strong>{{ zverenec.meno }}</strong>. Najprv ich ukáže a uložia sa len tie, ktoré zaškrtneš.</p>
+
+  <form method="get" class="row g-2 align-items-end col-lg-8 mb-4">
+    <div class="col-sm-9">
+      <label class="form-label" for="profil">Adresa profilu alebo číslo atléta</label>
+      <input class="form-control" id="profil" name="profil" value="{{ adresa }}" required
+             placeholder="https://worldathletics.org/athletes/slovak-republic/meno-15197600">
+    </div>
+    <div class="col-sm-3"><button class="btn btn-primary w-100">Načítať</button></div>
+  </form>
+  <details class="col-lg-8 mb-4">
+    <summary>Stránka World Athletics sa nedá načítať?</summary>
+    <p class="mt-2">Otvor profil v prehliadači, ulož ho (Súbor → Uložiť stránku ako, formát „HTML“) a nahraj súbor sem.</p>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('import_wa_subor', zverenec_id=zverenec.id) }}"
+          class="row g-2 align-items-end">
+      <div class="col-sm-9">
+        <label class="form-label" for="stranka">Uložená stránka profilu (.html)</label>
+        <input class="form-control" id="stranka" name="stranka" type="file" accept=".html,.htm,text/html" required>
+      </div>
+      <div class="col-sm-3"><button class="btn btn-outline-primary w-100">Načítať zo súboru</button></div>
+    </form>
+  </details>
+
+  {% if meno %}
+    <h2 class="h4">{{ meno }}</h2>
+    {% if na_import %}
+      <form method="post" action="{{ url_for('import_wa', zverenec_id=zverenec.id) }}">
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead><tr><th>Pridať</th><th>Disciplína</th><th>Čas</th><th>Dátum</th><th>Preteky</th><th>Na profile</th></tr></thead>
+            <tbody>
+              {% for v in na_import %}
+                <tr>
+                  <td>
+                    <input class="form-check-input" type="checkbox" name="vybrane" id="v{{ loop.index }}"
+                           value="{{ v.disciplina }}|{{ v.cas }}|{{ v.datum }}|{{ v.preteky }}"
+                           {% if v.uz_je %}disabled{% else %}checked{% endif %}>
+                    <label class="visually-hidden" for="v{{ loop.index }}">Pridať {{ v.disciplina }} {{ v.cas | cas }}</label>
+                  </td>
+                  <td>{{ v.disciplina }}</td>
+                  <td>{{ v.cas | cas }}</td>
+                  <td class="text-nowrap">{{ v.datum | datum }}</td>
+                  <td>{{ v.preteky }}</td>
+                  <td>{{ v.zdroj }}{% if v.uz_je %} <span class="badge text-bg-secondary">už je v appke</span>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <button class="btn btn-success">Pridať vybrané výsledky</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('zverenec', zverenec_id=zverenec.id) }}">Späť</a>
+      </form>
+    {% else %}
+      <p>Na profile nie je žiadny výsledok v disciplíne, ktorú appka pozná.</p>
+    {% endif %}
+
+    {% if vynechane %}
+      <details class="mt-4">
+        <summary>Vynechané výsledky ({{ vynechane | length }})</summary>
+        <ul class="mt-2">
+          {% for v in vynechane %}
+            <li>{{ v.disciplina }} {{ v.vykon }} ({{ v.datum }}): {{ v.dovod }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  {% endif %}
+{% endblock %}

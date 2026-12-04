@@ -297,3 +297,105 @@ def test_graf_vysledkov(klient):
     assert klient.get(f"/graf/{jano_id()}?disciplina=800 m").status_code == 404   # v 800 m nič nebežal
     prihlas(klient, "fero")
     assert klient.get(f"/graf/{jano_id()}?disciplina=400 m").status_code == 403   # cudzí graf nie
+
+
+# ---------- Fáza 6: stopky s virtuálnou fotobunkou a import z World Athletics ----------
+
+def test_meranie_stopkami_sa_ulozi(klient):
+    trener_a_jano(klient)
+    prihlas(klient, "kovac")
+    assert "fotofinis" in klient.get("/stopky").text              # stránka so živými stopkami
+    klient.post("/stopky", data={"zverenec_id": jano_id(), "usek": "30 m z polovysokého štartu", "cas": "3.95"})
+    meranie = databaza.sql("SELECT * FROM meranie")[0]
+    assert meranie["cas"] == 3.95 and meranie["sposob"] == "kamera"
+    stranka = klient.get(f"/zverenec/{jano_id()}").text
+    assert "30 m z polovysokého štartu" in stranka and "3.95 s" in stranka
+
+
+def test_cudzie_meranie_sa_neulozi_ani_nezmaze(klient):
+    trener_a_jano(klient)
+    registruj(klient, "fero")
+    prihlas(klient, "fero")
+    odpoved = klient.post("/stopky", data={"zverenec_id": jano_id(), "usek": "30 m", "cas": "4.10"})
+    assert odpoved.status_code == 403
+    prihlas(klient, "jano")
+    klient.post("/stopky", data={"zverenec_id": jano_id(), "usek": "30 m", "cas": "4.10"})
+    meranie_id = databaza.sql("SELECT id FROM meranie")[0]["id"]
+    prihlas(klient, "fero")
+    assert klient.post(f"/meranie/{meranie_id}/zmazat").status_code == 403
+    prihlas(klient, "kovac")
+    klient.post(f"/meranie/{meranie_id}/zmazat")
+    assert databaza.sql("SELECT id FROM meranie") == []
+
+
+def test_zly_cas_merania_sa_neulozi(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    klient.post("/stopky", data={"zverenec_id": jano_id(), "usek": "30 m", "cas": "rýchlo"})
+    klient.post("/stopky", data={"zverenec_id": jano_id(), "usek": "", "cas": "4.10"})
+    assert databaza.sql("SELECT id FROM meranie") == []
+
+
+def test_stopky_z_nahraneho_videa(klient, monkeypatch, tmp_path):
+    from test_stopky import vyrob_video
+    monkeypatch.setattr("app.VIDEA", str(tmp_path))
+    cesta = str(tmp_path / "usek.avi")
+    vyrob_video(cesta, [(-40, 3, (30, 30, 30))])
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    with open(cesta, "rb") as subor:
+        odpoved = klient.post("/stopky/video", data={"video": (subor, "usek.avi"), "pocet": "2", "ciara1": "75",
+                                                     "ciara2": "25", "vzdialenost": "10", "fps": ""})
+    assert "0.44 s" in odpoved.text                              # 53 snímok pri 120 fps
+    assert "data:image/jpeg;base64," in odpoved.text             # cieľová fotografia priamo v stránke
+    assert "22.6" in odpoved.text or "22.7" in odpoved.text      # 10 m / 0,44 s ≈ 22,6 m/s
+    assert [p for p in tmp_path.iterdir() if p.name.startswith("stopky_")] == []   # nahraté video sa zmaže
+
+
+def test_import_z_world_athletics(klient, monkeypatch):
+    import world_athletics
+    from test_world_athletics import PROFIL, stranka
+    monkeypatch.setattr(world_athletics, "stiahni_html", lambda cislo: stranka(PROFIL))
+    trener_a_jano(klient)
+    prihlas(klient, "kovac")
+    pridaj_vysledok(klient, "47.40")                          # 400 m 47.40 je v appke, ale s iným dátumom
+    adresa = "https://worldathletics.org/athletes/slovak-republic/tomas-zigo-15197600"
+    nahlad = klient.get(f"/zverenec/{jano_id()}/world-athletics?profil={adresa}").text
+    assert "Tomáš ŽIGO" in nahlad and "48.03" in nahlad and "Vynechané výsledky (5)" in nahlad
+    assert databaza.sql("SELECT COUNT(*) AS n FROM vysledok")[0]["n"] == 1      # náhľad nič neukladá
+    vybrane = ["400 m|47.4|2026-07-11|MSR", "400 m|48.03|2026-08-06|World U20 Championships"]
+    klient.post(f"/zverenec/{jano_id()}/world-athletics", data={"vybrane": vybrane})
+    klient.post(f"/zverenec/{jano_id()}/world-athletics", data={"vybrane": vybrane})   # druhýkrát nič nepribudne
+    assert databaza.sql("SELECT COUNT(*) AS n FROM vysledok")[0]["n"] == 3
+    nahlad = klient.get(f"/zverenec/{jano_id()}/world-athletics?profil=15197600").text
+    assert nahlad.count("už je v appke") == 2
+
+
+def test_import_wa_kontroluje_prava_a_udaje(klient, monkeypatch):
+    import world_athletics
+    monkeypatch.setattr(world_athletics, "stiahni_html", lambda cislo: "")
+    trener_a_jano(klient)
+    registruj(klient, "fero")
+    prihlas(klient, "fero")
+    assert klient.get(f"/zverenec/{jano_id()}/world-athletics").status_code == 403
+    prihlas(klient, "jano")
+    assert "Vlož adresu profilu" in klient.get(f"/zverenec/{jano_id()}/world-athletics?profil=Tomáš").text
+    assert "zmenilo stránku" in klient.get(f"/zverenec/{jano_id()}/world-athletics?profil=15197600").text
+    klient.post(f"/zverenec/{jano_id()}/world-athletics", data={"vybrane": ["skok do diaľky|7.20|2026-06-01|X",
+                                                                          "400 m|rýchlo|2026-06-01|X"]})
+    assert databaza.sql("SELECT id FROM vysledok") == []
+
+
+def test_import_wa_z_ulozenej_stranky(klient):
+    from test_world_athletics import PROFIL, stranka
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    subor = (io.BytesIO(stranka(PROFIL).encode()), "Tomáš ŽIGO | Profile | World Athletics.html")
+    nahlad = klient.post(f"/zverenec/{jano_id()}/world-athletics/subor", data={"stranka": subor}).text
+    assert "Tomáš ŽIGO" in nahlad and "47.40" in nahlad
+    assert f'action="/zverenec/{jano_id()}/world-athletics"' in nahlad     # výber sa uloží cez bežný import
+    zly = (io.BytesIO("<html>iná stránka</html>".encode()), "nieco.html")
+    assert "nie sú údaje" in klient.post(f"/zverenec/{jano_id()}/world-athletics/subor", data={"stranka": zly}).text

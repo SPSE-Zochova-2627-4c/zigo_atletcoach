@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Stopky s fotobunkou</h1>
+  <p class="col-lg-8">Mobil na statíve sníma dráhu z boku. Keď bežec pretne červenú čiaru v obraze, stopky sa zastavia
+    ako pri fotobunke. Meria sa priamo v prehliadači, video sa nikam neposiela.
+    Presnejšie meranie zo spomaleného videa je na stránke <a href="{{ url_for('stopky_video') }}">Stopky z videa</a>.</p>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="position-relative">
+        <video id="kamera" class="w-100 rounded bg-dark d-block" playsinline muted></video>
+        <canvas id="ciary" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
+      </div>
+      <p class="display-4 fw-bold my-3" id="cas" aria-live="polite">0.00 s</p>
+      <p id="stav" aria-live="polite">Stlač „Zapnúť kameru“ a povoľ prístup ku kamere.</p>
+      <button class="btn btn-primary btn-lg" id="hlavne-tlacidlo" type="button">Zapnúť kameru</button>
+      <h2 class="h6 mt-4">Cieľová fotografia</h2>
+      <canvas id="fotofinis" width="600" height="180" class="w-100 border rounded bg-light"
+              aria-label="Stĺpce obrazu z cieľovej čiary, čas ide zľava doprava"></canvas>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="mb-3">
+        <label class="form-label" for="sposob-startu">Štart</label>
+        <select class="form-select" id="sposob-startu">
+          <option value="tlacidlo">tlačidlom Štart</option>
+          <option value="zvuk">zvukom (tlesknutie, píšťalka)</option>
+          <option value="ciara">bežec pretne zelenú štartovú čiaru</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="ciara-ciel">Cieľová čiara (červená)</label>
+        <input class="form-range" id="ciara-ciel" type="range" min="2" max="98" value="50">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="ciara-start">Štartová čiara (zelená, len pri štarte čiarou)</label>
+        <input class="form-range" id="ciara-start" type="range" min="2" max="98" value="20">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="citlivost">Čas sa zastaví, keď bežec zakryje aspoň toľko % čiary</label>
+        <input class="form-control" id="citlivost" type="number" min="5" max="90" value="35">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="vzdialenost">Vzdialenosť mobilu od štartu v metroch (pri štarte zvukom)</label>
+        <input class="form-control" id="vzdialenost" type="number" min="0" max="500" value="30">
+        <p class="form-text">Zvuk letí rýchlosťou 343 m/s, na 30 m mu to trvá 0,09 s. Stopky tento čas odpočítajú.</p>
+      </div>
+
+      <form method="post" id="ulozenie" hidden class="border rounded p-3">
+        <h2 class="h6">Uložiť meranie</h2>
+        {% if not zverenci %}
+          <p>Na uloženie potrebuješ potvrdeného zverenca (<a href="{{ url_for('zverenci') }}">Zverenci</a>).</p>
+        {% endif %}
+        <input type="hidden" name="sposob" value="kamera">
+        <div class="mb-2">
+          <label class="form-label" for="zverenec_id">Bežec</label>
+          <select class="form-select" id="zverenec_id" name="zverenec_id">
+            {% for z in zverenci %}<option value="{{ z.id }}">{{ z.meno }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="usek">Úsek</label>
+          <input class="form-control" id="usek" name="usek" placeholder="30 m z polovysokého štartu" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="cas-input">Čas (s)</label>
+          <input class="form-control" id="cas-input" name="cas" required>
+        </div>
+        <button class="btn btn-success" {% if not zverenci %}disabled{% endif %}>Uložiť</button>
+      </form>
+    </div>
+  </div>
+
+  <h2 class="h5 mt-4">Ako merať</h2>
+  <ul class="col-lg-8">
+    <li>Mobil postav na statív presne do predĺženia cieľovej čiary a namier ho kolmo na dráhu. Kamera sa nesmie hýbať.</li>
+    <li>Červenú čiaru posuň na cieľovú čiaru v obraze. Pred meraním cez ňu nikto nesmie prechádzať.</li>
+    <li>Presnosť je asi ± jedna snímka kamery (pri 30 snímkach za sekundu ± 0,03 s). Najpresnejší je štart čiarou,
+      lebo štart aj cieľ sa merajú z tej istej kamery.</li>
+    <li>Kamera v prehliadači funguje na tomto počítači (localhost) alebo cez zabezpečené pripojenie https://.</li>
+  </ul>
+  <script src="{{ url_for('static', filename='stopky.js') }}"></script>
+{% endblock %}

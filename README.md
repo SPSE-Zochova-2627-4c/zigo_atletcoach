@@ -29,7 +29,7 @@ Predchádzajúca verzia projektu je vo vetve `stara-verzia`.
 | 3 | Analýza videa: kostra bežca, kroky, uhly, hodnotenie techniky | #10 | november | hotovo |
 | 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu, medzičasy a prvá verzia detektora prekážok hotové |
 | 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | november | hotovo |
-| 6 | Stopky s virtuálnou fotobunkou, import z World Athletics | #12, #14 | marec | |
+| 6 | Stopky s virtuálnou fotobunkou, import z World Athletics | #12, #14 | december | hotovo |
 | 7 | Automatické testy na GitHube, nasadenie s HTTPS, zálohy | #18, #1, #2 | apríl | |
 | 8 | Skúška s trénerom a na pretekoch, dokumentácia, prezentácia | #6, #4, #7, #5 | apríl – máj | |
 
@@ -59,6 +59,8 @@ Prepojenie so Stravou (#17) nie je v zadaní, pribudne len ak ostane čas.
 | Kalendár `/kalendar/<id>`, tréning `/trening/<id>` | presmeruje na prihlásenie | len svoj, zapisuje | len potvrdení zverenci, plánuje | všetci |
 | Graf výsledkov `/graf/<id>` | presmeruje na prihlásenie | len svoj | len potvrdení zverenci | všetci |
 | Analýza videa `/video`, výsledok `/analyza/<id>` | presmeruje na prihlásenie | len svoje | len potvrdení zverenci | všetci |
+| Stopky `/stopky`, stopky z videa `/stopky/video` | presmeruje na prihlásenie | áno, ukladá len sebe | áno, ukladá potvrdeným zverencom | áno |
+| Import z World Athletics `/zverenec/<id>/world-athletics` | presmeruje na prihlásenie | len sebe | len potvrdeným zverencom | všetkým |
 | Používatelia `/admin` | presmeruje na prihlásenie | 403 | 403 | áno |
 
 Pri registrácii si človek vyberie, či je zverenec alebo tréner. Administrátora si nikto nezaregistruje sám:
@@ -115,6 +117,37 @@ v kategóriách U18 a U20, 400 m prek.). Appka potom ukáže pre každú preká�
 Pod tabuľkou je zhrnutie: priemerný medzičas, rytmus, odrazová noha (alebo „striedavo“) a o koľko percent sa
 medzičas od prvej po poslednú prekážku zmenil.
 
+### Stopky s virtuálnou fotobunkou
+
+**Živé stopky** (menu Stopky): mobil alebo notebook na statíve sníma dráhu z boku. V obraze je červená cieľová
+čiara, ktorú posunieme na cieľ na dráhe. Keď ju bežec pretne, stopky sa zastavia ako pri fotobunke. Štart:
+
+- **tlačidlom Štart** (tréner stlačí pri štarte),
+- **zvukom**: tlesknutie alebo píšťalka. Stopky odpočítajú čas, za ktorý zvuk doletel od štartu k mobilu
+  (343 m/s, na 30 m je to 0,09 s),
+- **štartovou čiarou**: zelená čiara v obraze, napríklad pri letmom úseku, keď je v zábere štart aj cieľ.
+
+Pod stopkami je **cieľová fotografia**: stĺpce obrazu z cieľovej čiary poskladané vedľa seba, ako pri cieľovej kamere
+na pretekoch. Čas sa dá uložiť k zverencovi (úsek, napríklad „30 m z polovysokého štartu“, a čas). Merania sú
+na stránke zverenca v časti Merania stopkami. Meria sa priamo v prehliadači, video sa nikam neposiela.
+
+**Stopky z videa** (`/stopky/video`): nahrá sa video a appka nájde snímku, na ktorej bežec pretne čiaru. Pri
+spomalenom videe (240 snímok za sekundu) je to presné na 0,004 s. Dá sa merať:
+
+- prechod cieľovou čiarou: čas od začiatku videa, a pri viacerých bežcoch poradie a rozdiely,
+- úsek medzi dvoma čiarami: čas a pri zadanej vzdialenosti aj priemerná rýchlosť.
+
+Ku každej čiare ukáže cieľovú fotografiu s vyznačeným okamihom, keď sa čas zastavil.
+
+### Import z World Athletics
+
+Na stránke zverenca je tlačidlo **Načítať z World Athletics**. Vloží sa adresa profilu atléta
+(napríklad `https://worldathletics.org/athletes/slovak-republic/tomas-zigo-15197600`) alebo len jeho číslo. Appka
+ukáže osobné rekordy a výsledky z posledného roka v disciplínach, ktoré pozná, a uloží len tie, ktoré zaškrtneme.
+Výsledky, ktoré už v appke sú, sa druhýkrát nepridajú. Štafety, prekážky s inou výškou, skoky, výsledky
+s nelegálnym vetrom a medzičasy (split) vynechá a povie prečo. Ak sa stránka World Athletics nedá načítať, dá sa
+profil uložiť v prehliadači ako súbor HTML a nahrať ho.
+
 ## 2. Ako to funguje technicky
 
 | Súbor | Čo robí |
@@ -129,10 +162,14 @@ medzičas od prvej po poslednú prekážku zmenil.
 | `model_kontakt.joblib` | natrénovaný model „noha na zemi / vo vzduchu“ |
 | `model_prekazky.pt` | natrénovaný detektor prekážok YOLO11n |
 | `trenovanie/` | trénovacie skripty, výsledky, kontrola označení a malé testovacie dáta |
+| `stopky.py` | virtuálna fotobunka pre nahrané video (OpenCV): kedy bežec pretne čiaru, cieľová fotografia |
+| `world_athletics.py` | import z World Athletics: stiahne profil, prečíta údaje zo stránky a prevedie disciplíny a časy |
+| `static/stopky.js` | živé stopky v prehliadači (JavaScript): kamera, fotobunka, štart zvukom, cieľová fotografia |
+| `testovacie_data/` | údaje z profilu na World Athletics na testy importu |
 | `schema.sql` | návrh databázy (tabuľky) |
 | `templates/` | HTML šablóny (Jinja), `base.html` je spoločný rám s menu |
-| `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile |
-| `test_app.py`, `test_kroky.py`, `test_prekazky.py` | automatické testy (pytest) |
+| `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile, `stopky.js` |
+| `test_*.py` | automatické testy (pytest) |
 | `spustit.command` | spustenie dvojklikom na Macu |
 
 ### Databáza
@@ -144,6 +181,7 @@ medzičas od prvej po poslednú prekážku zmenil.
 | `vysledok` | `id`, `zverenec_id`, `disciplina`, `cas`, `datum`, `preteky` | výsledky z pretekov, čas v sekundách |
 | `analyza` | `id`, `zverenec_id`, `kod`, `nazov`, `datum`, `vysledok` | analýzy videa, výsledky ako JSON text |
 | `trening` | `id`, `zverenec_id`, `zadal_id`, `datum`, `plan`, `splnene`, `zapis` | tréningy v kalendári: plán od trénera a zápis zverenca (`splnene` prázdne / 1 / 0) |
+| `meranie` | `id`, `zverenec_id`, `datum`, `usek`, `cas`, `sposob` | merania stopkami (`sposob` = kamera alebo video) |
 
 `trener_id`, `zverenec_id` sú cudzie kľúče: číslo, ktoré ukazuje na riadok v tabuľke `pouzivatel`. Zverenec má
 najviac jedného trénera (`zverenec_id` je `UNIQUE`). Čas je uložený v sekundách, aby sa dal porovnať. Osobné rekordy
@@ -283,6 +321,48 @@ Dáta sa pripravia skriptom `trenovanie/priprav_prekazky.py` a model sa natrénu
 
     python trenovanie/trenuj_prekazky.py
 
+### Fotobunka krok za krokom
+
+Skutočná fotobunka je lúč svetla: keď ho bežec preruší, čas sa zastaví. Cieľová kamera na pretekoch sníma len úzky
+pásik obrazu na cieľovej čiare. Naša virtuálna fotobunka robí to isté s obyčajným videom:
+
+1. **Pásik.** Z každej snímky vezmeme zvislý pásik obrazu široký 5 bodov na mieste čiary a prevedieme ho na sivý
+   (jas 0 až 255).
+2. **Pozadie.** Pásik porovnáme s tým, ako vyzerá, keď cez čiaru nikto nebeží. V nahranom videe je pozadie medián
+   pásikov z okolitých 2 sekúnd: bežec je na čiare len chvíľu, takže väčšinu času je tam pozadie. Pomalé zmeny
+   (mraky, svetlo) sa tak započítajú do pozadia. V živých stopkách sa pozadie pomaly prispôsobuje, kým je čiara voľná.
+3. **Zakrytie.** Bod sa zmenil, keď sa jeho jas líši od pozadia o viac ako 30. Zakrytie = podiel zmenených bodov
+   pásika (0 až 1).
+4. **Prechod.** Čas sa zastaví na prvej snímke, keď zakrytie prekročí prah. Vo videe je prah 40 % cesty od šumu
+   (zakrytie bez bežca) k najväčšiemu zakrytiu, v živých stopkách si ho nastavíme (predvolene 35 % čiary). Ruka,
+   ktorá ide pred telom, zakryje len malú časť čiary, preto sa čas zastaví až pri trupe, ako podľa pravidiel.
+   Prechod platí, len keď sa čiara do 2 sekúnd znova uvoľní. Pohyb kamery na konci nahrávania tak fotobunku
+   nespustí. Ďalší bežec sa počíta až po uvoľnení čiary.
+5. **Čas** = číslo snímky / fps. Jedna snímka trvá 1 / fps (pri 30 fps 0,033 s, pri 240 fps 0,004 s), to je aj
+   presnosť merania. Zopakované snímky (záznam obrazovky) sa vynechajú ako pri analýze behu.
+6. **Cieľová fotografia** = stĺpce obrazu z čiary poskladané vedľa seba, čas ide zľava doprava.
+
+Živé stopky robia to isté v JavaScripte: snímku z kamery nakreslia do zmenšeného `canvas` (šírka 320 bodov), jas
+bodov prečítajú cez `getImageData` a čas snímky berú z `requestVideoFrameCallback` (kedy kamera snímku zachytila).
+Štart zvukom: Web Audio API (`AnalyserNode`) každých 5 ms pozrie posledných 2048 vzoriek z mikrofónu a vypočíta,
+kedy zaznel hlasný zvuk. Overenie v prehliadači Chrome s falošnou kamerou (bežec ide 200 bodov za sekundu, čiary sú
+192 bodov od seba, teda 0,96 s): stopky so štartom čiarou namerali 0,97 s. Na skutočnom spomalenom videe behu
+sa čas zastavil, keď bol na čiare hrudník bežca.
+
+### Import z World Athletics krok za krokom
+
+1. Z adresy profilu vyberieme číslo atléta (`15197600`) a stiahneme stránku
+   `https://worldathletics.org/athletes/_/_-15197600` (modul `urllib` z Pythonu).
+2. Stránka je postavená na frameworku Next.js, ktorý všetky jej údaje vloží do HTML ako JSON v značke
+   `<script id="__NEXT_DATA__">`. Nájdeme ju regulárnym výrazom a JSON prečítame modulom `json`.
+3. V údajoch atléta (`props.pageProps.competitor`) sú osobné rekordy (`personalBests`) a výsledky z posledného
+   roka (`resultsByYear`). Výsledky roka berieme prvé, lebo majú aj názov pretekov.
+4. Disciplínu prevedieme na názov v appke („400 Metres“ → „400 m“, „110 Metres Hurdles“ → „110 m prek.“,
+   halová „Short Track“ → tá istá disciplína s poznámkou „(hala)“), výkon na sekundy („1:56.14“ → 116.14,
+   „10.13=“ → 10.13) a dátum „11 JUL 2026“ na „2026-07-11“.
+5. Ten istý výsledok (osobný rekord je často aj výsledok roka) je v zozname len raz.
+6. Uloží sa len to, čo používateľ zaškrtne, a rovnakou kontrolou ako pri ručnom zadaní.
+
 ### Prihlásenie
 
 1. Pri registrácii appka zmení heslo na hash (`generate_password_hash`) a do databázy uloží len hash.
@@ -328,6 +408,12 @@ Pribudne vo fáze 7.
 - Ak je v zábere viac bežcov, MediaPipe vyberie toho najviditeľnejšieho. Výber a sledovanie toho istého bežca je
   v kóde pripravené (`vyber_bezca`), vo formulári zatiaľ nie: pri hľadaní viacerých postáv MediaPipe nesleduje
   bežca plynulo a chyba dopadu a odrazu stúpne z 19 na 47 ms.
+- Kamera v prehliadači funguje len na zabezpečenej stránke (https://) alebo na tom istom počítači (localhost),
+  na mobile teda až po nasadení s HTTPS (fáza 7). Živé stopky merajú s presnosťou asi ± jedna snímka kamery
+  (pri 30 fps ± 0,03 s). Pri štarte tlačidlom alebo zvukom sa pridá oneskorenie kamery a mikrofónu, najpresnejší je
+  štart čiarou.
+- Import z World Athletics číta údaje vložené v stránke profilu. Keď World Athletics stránku zmení alebo appke
+  stiahnutie zakáže, import ohlási chybu a výsledky sa dajú nahrať zo stránky uloženej v prehliadači.
 - Na úzkom displeji mobilu sa kalendár posúva do strany. Pod ním je preto zoznam tréningov mesiaca.
 - Detektor prekážok sa učil na záberoch z TV, kde kamera snímala prekážky spredu alebo šikmo. Z boku, ako točí
   appka, vyzerá prekážka inak (priečka smeruje do kamery). Treba ho preto overiť na vlastných videách
@@ -337,7 +423,8 @@ Pribudne vo fáze 7.
 
     pytest
 
-V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 42 testov:
+V súboroch `test_app.py`, `test_kroky.py`, `test_prekazky.py`, `test_stopky.py` a `test_world_athletics.py`
+je 60 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -360,6 +447,13 @@ V `test_app.py`, `test_kroky.py` a `test_prekazky.py` je 42 testov:
 - **Presnejšie kroky (3. 12.):** zámena ľavej a pravej nohy sa opraví (aj na dlhšom úseku), krátky skok bodu
   ani rozpadnutý kontakt nepokazia kroky, zopakované snímky sa vynechajú a appka sleduje stále toho istého bežca,
   aj keď MediaPipe vráti postavy v inom poradí.
+- **Fáza 6:** na vyrobenom videe (bežec s rukou vpredu) fotobunka zastaví čas trupom, nie rukou, nájde dvoch bežcov
+  aj rozdiel medzi nimi, odmeria letmý úsek medzi dvoma čiarami aj pri spomalenom videe so zadaným fps a pohyb kamery
+  na konci videa ju nespustí; meranie sa uloží a ukáže u zverenca, cudzie meranie sa neuloží ani nezmaže, zlý čas
+  sa neuloží, stopky z nahraného videa ukážu čas, rýchlosť aj cieľovú fotografiu a video zmažú; import z World
+  Athletics prečíta číslo atléta z adresy, časy a dátumy, na vzorke aj na skutočnom profile nájde osobné rekordy
+  a výsledky roka, vynechá štafety, nelegálny vietor, DNF a medzičasy, náhľad nič neukladá, ten istý výsledok
+  sa nepridá dvakrát, cudzí zverenec je zakázaný a pri zmenenej stránke appka ohlási chybu.
 
 Každý test má vlastnú prázdnu databázu.
 
@@ -374,5 +468,7 @@ Každý test má vlastnú prázdnu databázu.
 | Strojové učenie | scikit-learn 1.9 (Random Forest), dáta FootNet (80 bežcov, silomer) |
 | Detekcia prekážok | Ultralytics 8.4 (YOLO11n), pri príprave dát učiteľ D-FINE (Objects365) |
 | Grafy a kalendár | matplotlib 3.11 (obrázok PNG kreslený na serveri), modul `calendar` z Pythonu |
+| JavaScript v prehliadači | živé stopky: kamera a mikrofón (`getUserMedia`), `canvas`, `requestVideoFrameCallback`, Web Audio API |
+| Import z World Athletics | `urllib` a `json` z Pythonu, údaje z HTML stránky profilu (Next.js `__NEXT_DATA__`) |
 | Testy | pytest |
 | Nástroje | Git a GitHub, VS Code |

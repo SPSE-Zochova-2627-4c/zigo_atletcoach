@@ -1,0 +1,320 @@
+{
+ "basicData": {
+  "givenName": "Tomáš",
+  "familyName": "ŽIGO",
+  "countryCode": "SVK",
+  "birthDate": "29 NOV 2007"
+ },
+ "personalBests": {
+  "results": [
+   {
+    "discipline": "60 Metres",
+    "mark": "7.22",
+    "date": "17 JAN 2026",
+    "venue": "GSG9-Halle, Wien (AUT) (i)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   },
+   {
+    "discipline": "200 Metres",
+    "mark": "23.36",
+    "date": "10 JAN 2026",
+    "venue": "Atletická hala, Ostrava (CZE) (i)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   },
+   {
+    "discipline": "200 Metres Short Track",
+    "mark": "23.36",
+    "date": "10 JAN 2026",
+    "venue": "Atletická hala, Ostrava (CZE) (i)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   },
+   {
+    "discipline": "300 Metres",
+    "mark": "35.22",
+    "date": "06 MAY 2026",
+    "venue": "Atletický štadión STU, Bratislava (SVK)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   },
+   {
+    "discipline": "400 Metres",
+    "mark": "47.40",
+    "date": "11 JUL 2026",
+    "venue": "Mestský atletický štadión Antona Hajmássyho, Trnava (SVK)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   },
+   {
+    "discipline": "800 Metres",
+    "mark": "1:56.14",
+    "date": "19 JUL 2025",
+    "venue": "Bodosi Mihály Atlétikai Pálya, Kaposvár (HUN)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   },
+   {
+    "discipline": "3000 Metres Steeplechase",
+    "mark": "10:59.96",
+    "date": "29 AUG 2025",
+    "venue": "Atletický štadión, Martin (SVK)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   },
+   {
+    "discipline": "4x400 Metres Relay",
+    "mark": "3:11.12",
+    "date": "24 JUN 2026",
+    "venue": "Štadión SNP, Banská Bystrica (SVK)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": [
+     "NU20R"
+    ]
+   },
+   {
+    "discipline": "4x400 Metres Relay Mixed",
+    "mark": "3:28.50",
+    "date": "20 JUN 2026",
+    "venue": "Atletický štadión, Martin (SVK)",
+    "eventName": null,
+    "notLegal": false,
+    "indoor": false,
+    "wind": null,
+    "records": []
+   }
+  ]
+ },
+ "resultsByYear": {
+  "parameters": {
+   "resultsByYear": 2026
+  },
+  "resultsByEvent": [
+   {
+    "discipline": "60 Metres",
+    "results": [
+     {
+      "competition": "Majstrovstvá AZB 1. časť, GSG9-Halle, Wien (i) - U20 Events",
+      "date": "17 JAN 2026",
+      "mark": "7.22",
+      "notLegal": false,
+      "remark": "",
+      "venue": "GSG9-Halle, Wien (AUT) (i)",
+      "place": "1.",
+      "race": "H2"
+     },
+     {
+      "competition": "Majstrovstvá AZB 1. časť, GSG9-Halle, Wien (i) - U20 Events",
+      "date": "17 JAN 2026",
+      "mark": "7.23",
+      "notLegal": false,
+      "remark": "",
+      "venue": "GSG9-Halle, Wien (AUT) (i)",
+      "place": "2.",
+      "race": "F2"
+     }
+    ]
+   },
+   {
+    "discipline": "200 Metres Short Track",
+    "results": [
+     {
+      "competition": "Přebor Moravskoslezského kraje dorostu, juniorů a dospělých, Atletická hala, Ostrava (i) - U20 Events",
+      "date": "10 JAN 2026",
+      "mark": "23.36",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Atletická hala, Ostrava (CZE) (i)",
+      "place": "OC",
+      "race": "F2"
+     }
+    ]
+   },
+   {
+    "discipline": "300 Metres",
+    "results": [
+     {
+      "competition": "2.kolo AZB družstiev starších žiakov a žiačok + kontrolne preteky, Atletický štadión STU, Bratislava",
+      "date": "06 MAY 2026",
+      "mark": "35.22",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Atletický štadión STU, Bratislava (SVK)",
+      "place": "2.",
+      "race": "F1"
+     }
+    ]
+   },
+   {
+    "discipline": "400 Metres",
+    "results": [
+     {
+      "competition": "Semifinále MMas družstev dorostu, Městský stadion, Třinec",
+      "date": "02 MAY 2026",
+      "mark": "48.79",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Městský stadion, Třinec (CZE)",
+      "place": "OC",
+      "race": "F"
+     },
+     {
+      "competition": "42st Tomas Babiak Memorial + Academic Slovak championship, Atletický štadión STU, Bratislava",
+      "date": "09 MAY 2026",
+      "mark": "48.33",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Atletický štadión STU, Bratislava (SVK)",
+      "place": "3.",
+      "race": "F1"
+     },
+     {
+      "competition": "International HUN-CZE-SVK-UKR-CRO-POL U20 Match, Stadion OSiR, Racibórz",
+      "date": "06 JUN 2026",
+      "mark": "48.04",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Stadion OSiR, Racibórz (POL)",
+      "place": "5.",
+      "race": "F2"
+     },
+     {
+      "competition": "Zlatá tretra - Národní program, Mestský Stadion, Ostrava",
+      "date": "16 JUN 2026",
+      "mark": "48.49",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Mestský Stadion, Ostrava (CZE)",
+      "place": "6.",
+      "race": "F2"
+     },
+     {
+      "competition": "Slovak U23 Championships, Atletický štadión, Čadca",
+      "date": "27 JUN 2026",
+      "mark": "47.84",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Atletický štadión, Čadca (SVK)",
+      "place": "2.",
+      "race": "F1"
+     },
+     {
+      "competition": "Slovak U20 Championships, Mestský atletický štadión Antona Hajmássyho, Trnava",
+      "date": "11 JUL 2026",
+      "mark": "47.40",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Mestský atletický štadión Antona Hajmássyho, Trnava (SVK)",
+      "place": "1.",
+      "race": "F1"
+     },
+     {
+      "competition": "World Athletics U20 Championships, Hayward Field, Eugene, OR",
+      "date": "06 AUG 2026",
+      "mark": "48.89",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Hayward Field, Eugene, OR (USA)",
+      "place": "9.",
+      "race": "H7"
+     }
+    ]
+   },
+   {
+    "discipline": "4x400 Metres Relay",
+    "results": [
+     {
+      "competition": "Josef Odlozil Memorial, Stadion Juliska, Praha",
+      "date": "01 JUN 2026",
+      "mark": "3:14.36",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Stadion Juliska, Praha (CZE)",
+      "place": "3.",
+      "race": "F"
+     },
+     {
+      "competition": "International HUN-CZE-SVK-UKR-CRO-POL U20 Match, Stadion OSiR, Racibórz",
+      "date": "06 JUN 2026",
+      "mark": "3:14.64",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Stadion OSiR, Racibórz (POL)",
+      "place": "4.",
+      "race": "F"
+     },
+     {
+      "competition": "TIPOS Atletické Kritérium SNP, Štadión SNP, Banská Bystrica - National Events",
+      "date": "24 JUN 2026",
+      "mark": "3:11.12",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Štadión SNP, Banská Bystrica (SVK)",
+      "place": "3.",
+      "race": "F"
+     },
+     {
+      "competition": "World Athletics U20 Championships, Hayward Field, Eugene, OR",
+      "date": "08 AUG 2026",
+      "mark": "3:19.38",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Hayward Field, Eugene, OR (USA)",
+      "place": "9.",
+      "race": "H2"
+     }
+    ]
+   },
+   {
+    "discipline": "4x400 Metres Relay Mixed",
+    "results": [
+     {
+      "competition": "Slovak Mixed Relay Championships, Atletický štadión, Martin",
+      "date": "20 JUN 2026",
+      "mark": "3:28.50",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Atletický štadión, Martin (SVK)",
+      "place": "OC",
+      "race": "F"
+     },
+     {
+      "competition": "World Athletics U20 Championships, Hayward Field, Eugene, OR",
+      "date": "05 AUG 2026",
+      "mark": "3:29.20",
+      "notLegal": false,
+      "remark": "",
+      "venue": "Hayward Field, Eugene, OR (USA)",
+      "place": "6.",
+      "race": "H1"
+     }
+    ]
+   }
+  ]
+ }
+}

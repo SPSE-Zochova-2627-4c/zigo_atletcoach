@@ -1,4 +1,5 @@
 # AtletCoach – hlavný súbor appky. Spustíš ho príkazom: python app.py
+import base64
 import calendar
 import io
 import json
@@ -16,7 +17,9 @@ from casy import DISCIPLINY, MESIACE, cas_na_sekundy, datum_sk, sekundy_na_cas
 from databaza import sql, vytvor_tabulky
 from kostra import analyzuj_video
 from prekazky import DISCIPLINY_PREKAZKY
+from stopky import cas_useku, zmeraj_video
 from technika import ohodnot
+from world_athletics import ChybaWA, cislo_atleta, udaje_atleta, udaje_zo_stranky, vysledky
 
 VIDEA = os.path.join("data", "videa")              # sem sa ukladajú nahraté videá
 ANALYZY = os.path.join("data", "analyzy")          # obrázky dopadov a body kostry z každej analýzy
@@ -245,8 +248,10 @@ def zverenec(zverenec_id):
     """, (zverenec_id,))                         # osobný rekord = najlepší (najmenší) čas v každej disciplíne
     vysledky = sql("SELECT * FROM vysledok WHERE zverenec_id = ? ORDER BY datum DESC", (zverenec_id,))
     analyzy = sql("SELECT id, nazov, datum FROM analyza WHERE zverenec_id = ? ORDER BY id DESC", (zverenec_id,))
+    merania = sql("SELECT * FROM meranie WHERE zverenec_id = ? ORDER BY datum DESC, id DESC", (zverenec_id,))
     return render_template("zverenec.html", zverenec=zaznam, rekordy=rekordy, vysledky=vysledky,
-                           analyzy=analyzy, discipliny=DISCIPLINY, dnes=date.today().isoformat())
+                           analyzy=analyzy, merania=merania, sposoby=SPOSOBY_MERANIA, discipliny=DISCIPLINY,
+                           dnes=date.today().isoformat())
 
 
 def najdi_vysledok(vysledok_id, ja):
@@ -280,6 +285,72 @@ def zmazat_vysledok(vysledok_id):
     sql("DELETE FROM vysledok WHERE id = ?", (vysledok_id,))
     flash("Výsledok je zmazaný.")
     return redirect(url_for("zverenec", zverenec_id=vysledok["zverenec_id"]))
+
+
+# ---------- Import výsledkov z World Athletics ----------
+
+def uz_je_v_appke(zverenec_id, v):
+    """Je tento výsledok (disciplína, čas, dátum) u zverenca už uložený?"""
+    return bool(sql("SELECT id FROM vysledok WHERE zverenec_id = ? AND disciplina = ? AND cas = ? AND datum = ?",
+                    (zverenec_id, v["disciplina"], v["cas"], v["datum"])))
+
+
+@app.route("/zverenec/<int:zverenec_id>/world-athletics", methods=["GET", "POST"])
+def import_wa(zverenec_id):
+    """Osobné rekordy a výsledky z profilu na World Athletics. Najprv ich ukáže, uloží len vybrané."""
+    ja = len_pre("zverenec", "trener", "admin")
+    zaznam = najdi_zverenca(zverenec_id, ja)
+    if request.method == "POST":                             # uloženie výsledkov, ktoré používateľ zaškrtol
+        pridane = 0
+        for riadok in request.form.getlist("vybrane"):       # každý riadok: disciplína|čas|dátum|preteky
+            casti = riadok.split("|", 3)
+            if len(casti) != 4:
+                continue
+            v = {"disciplina": casti[0], "cas": cas_na_sekundy(casti[1]), "datum": casti[2], "preteky": casti[3]}
+            if v["disciplina"] not in DISCIPLINY or v["cas"] is None or datum_z_textu(v["datum"]) is None:
+                continue                                     # rovnaká kontrola ako pri ručnom zadaní
+            if uz_je_v_appke(zverenec_id, v):
+                continue
+            sql("INSERT INTO vysledok (zverenec_id, disciplina, cas, datum, preteky) VALUES (?, ?, ?, ?, ?)",
+                (zverenec_id, v["disciplina"], v["cas"], v["datum"], v["preteky"]))
+            pridane += 1
+        flash(f"Z World Athletics pribudlo výsledkov: {pridane}.")
+        return redirect(url_for("zverenec", zverenec_id=zverenec_id))
+    adresa = request.args.get("profil", "").strip()         # z adresy /zverenec/3/world-athletics?profil=...
+    meno, na_import, vynechane = "", [], []
+    if adresa:
+        cislo = cislo_atleta(adresa)
+        if cislo is None:
+            flash("Vlož adresu profilu z worldathletics.org alebo číslo atléta, napríklad 15197600.")
+        else:
+            try:
+                meno, na_import, vynechane = vysledky(udaje_atleta(cislo))
+            except ChybaWA as chyba:
+                flash(str(chyba))
+    return nahlad_wa(zaznam, adresa, meno, na_import, vynechane)
+
+
+@app.route("/zverenec/<int:zverenec_id>/world-athletics/subor", methods=["POST"])
+def import_wa_subor(zverenec_id):
+    """Záloha, keď appka stránku World Athletics stiahnuť nemôže: profil uložený z prehliadača ako súbor HTML."""
+    ja = len_pre("zverenec", "trener", "admin")
+    zaznam = najdi_zverenca(zverenec_id, ja)
+    meno, na_import, vynechane = "", [], []
+    try:
+        html = request.files["stranka"].read().decode("utf-8", errors="replace")
+        meno, na_import, vynechane = vysledky(udaje_zo_stranky(html))
+    except (KeyError, ChybaWA):
+        flash("V súbore nie sú údaje z profilu World Athletics. Ulož stránku profilu ako „Webová stránka, úplná“ "
+              "alebo „HTML“.")
+    return nahlad_wa(zaznam, "", meno, na_import, vynechane)
+
+
+def nahlad_wa(zverenec, adresa, meno, na_import, vynechane):
+    """Stránka s výsledkami z World Athletics; pri každom označí, či už je v appke."""
+    for v in na_import:
+        v["uz_je"] = uz_je_v_appke(zverenec["id"], v)
+    return render_template("world_athletics.html", zverenec=zverenec, adresa=adresa, meno=meno,
+                           na_import=na_import, vynechane=vynechane)
 
 
 # ---------- Grafy výkonnosti ----------
@@ -496,6 +567,89 @@ def snimka(analyza_id, cislo):
     ja = len_pre("zverenec", "trener", "admin")
     zaznam = najdi_analyzu(analyza_id, ja)
     return send_from_directory(ANALYZY, f"{zaznam['kod']}_{cislo}.jpg")
+
+
+# ---------- Stopky s virtuálnou fotobunkou ----------
+
+SPOSOBY_MERANIA = {"kamera": "živé stopky s kamerou", "video": "z nahraného videa"}
+
+
+@app.route("/stopky", methods=["GET", "POST"])
+def stopky():
+    """Živé stopky s kamerou. Meria JavaScript v prehliadači (static/stopky.js), server len uloží výsledok."""
+    ja = len_pre("zverenec", "trener", "admin")
+    if request.method == "POST":                     # uloženie merania (zo živých stopiek aj z videa)
+        zverenec_id = int(request.form["zverenec_id"])
+        if not moze_vidiet(ja, zverenec_id):
+            abort(403)
+        cas = cas_na_sekundy(request.form["cas"])
+        usek = request.form["usek"].strip()
+        sposob = request.form.get("sposob", "kamera")
+        if cas is None or not usek or sposob not in SPOSOBY_MERANIA:
+            flash("Napíš úsek (napríklad 30 m z polovysokého štartu) a čas.")
+        else:
+            sql("INSERT INTO meranie (zverenec_id, usek, cas, sposob) VALUES (?, ?, ?, ?)",
+                (zverenec_id, usek, cas, sposob))
+            flash("Meranie je uložené.")
+            return redirect(url_for("zverenec", zverenec_id=zverenec_id))
+        return redirect(url_for("stopky"))
+    return render_template("stopky.html", zverenci=zverenci_pre(ja))
+
+
+@app.route("/stopky/video", methods=["GET", "POST"])
+def stopky_video():
+    """Fotobunka z nahraného videa: OpenCV nájde snímky, na ktorých bežec pretne čiaru (stopky.py)."""
+    ja = len_pre("zverenec", "trener", "admin")
+    vysledok = None
+    if request.method == "POST":
+        subor = request.files.get("video")
+        pripona = os.path.splitext(subor.filename)[1].lower() if subor else ""
+        fps = request.form.get("fps", "").strip()
+        try:
+            ciary = [float(request.form["ciara1"]) / 100]                 # poloha čiary v % šírky obrazu
+            if request.form.get("pocet") == "2":
+                ciary = [float(request.form["ciara2"]) / 100] + ciary     # štartová čiara je prvá, cieľová druhá
+            vzdialenost = float(request.form.get("vzdialenost", "").replace(",", ".") or 0)
+        except ValueError:
+            ciary, vzdialenost = [], 0
+        if pripona not in PRIPONY:
+            flash("Vyber video (mp4, mov, avi, webm…).")
+        elif not ciary or not all(0 <= c <= 1 for c in ciary):
+            flash("Polohu čiary zadaj v percentách šírky obrazu (0 až 100).")
+        elif fps and not fps.isdigit():
+            flash("Fps napíš ako celé číslo, napríklad 240, alebo políčko nechaj prázdne.")
+        else:
+            os.makedirs(VIDEA, exist_ok=True)
+            cesta = os.path.join(VIDEA, "stopky_" + uuid.uuid4().hex[:12] + pripona)
+            subor.save(cesta)
+            try:
+                vysledok = zmeraj_video(cesta, ciary, int(fps) if fps else None, s_obrazkami=True)
+            except Exception as chyba:
+                flash(f"Meranie sa nepodarilo: {chyba}")
+            finally:
+                os.remove(cesta)                     # video už netreba, výsledok ukážeme hneď
+            if vysledok:
+                for ciara in vysledok["ciary"]:      # obrázok fotofinišu priamo do stránky (data URL, base64)
+                    if "obrazok" in ciara:
+                        ciara["obrazok"] = base64.b64encode(ciara["obrazok"]).decode()
+                vysledok["usek_cas"] = cas_useku(vysledok)
+                if vysledok["usek_cas"] and vzdialenost > 0:
+                    vysledok["rychlost"] = round(vzdialenost / vysledok["usek_cas"], 2)
+                vysledok["vzdialenost"] = vzdialenost
+    return render_template("stopky_video.html", zverenci=zverenci_pre(ja), v=vysledok)
+
+
+@app.route("/meranie/<int:meranie_id>/zmazat", methods=["POST"])
+def zmazat_meranie(meranie_id):
+    ja = len_pre("zverenec", "trener", "admin")
+    najdene = sql("SELECT * FROM meranie WHERE id = ?", (meranie_id,))
+    if not najdene:
+        abort(404)
+    if not moze_vidiet(ja, najdene[0]["zverenec_id"]):
+        abort(403)
+    sql("DELETE FROM meranie WHERE id = ?", (meranie_id,))
+    flash("Meranie je zmazané.")
+    return redirect(url_for("zverenec", zverenec_id=najdene[0]["zverenec_id"]))
 
 
 # ---------- Administrátor ----------

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block obsah %}
+  <h1>Stopky z videa</h1>
+  <p class="col-lg-8">Nahraj video, na ktorom bežec pretne čiaru. Appka nájde snímku, na ktorej bežec zakryje čiaru,
+    a ukáže cieľovú fotografiu. So spomaleným videom (240 snímok za sekundu) je meranie presné na 0,004 s.
+    Živé meranie kamerou je na stránke <a href="{{ url_for('stopky') }}">Stopky</a>.</p>
+
+  {% if v %}
+    <h2 class="h4">Výsledok</h2>
+    <p>Video má {{ v.snimok }} snímok, {{ v.fps }} snímok za sekundu (jedna snímka = {{ "%.3f" | format(1 / v.fps) }} s).</p>
+    {% if v.usek_cas %}
+      <p class="display-5 fw-bold">{{ "%.2f" | format(v.usek_cas) }} s</p>
+      <p>Čas od štartovej (zelenej) po cieľovú (červenú) čiaru{% if v.rychlost %}: {{ v.vzdialenost }} m,
+        priemerná rýchlosť {{ v.rychlost }} m/s ({{ "%.1f" | format(v.rychlost * 3.6) }} km/h){% endif %}.</p>
+      {% if zverenci %}
+        <form method="post" action="{{ url_for('stopky') }}" class="row g-2 align-items-end mb-4">
+          <input type="hidden" name="sposob" value="video">
+          <input type="hidden" name="cas" value="{{ '%.2f' | format(v.usek_cas) }}">
+          <div class="col-sm-4">
+            <label class="form-label" for="zverenec_id">Bežec</label>
+            <select class="form-select" id="zverenec_id" name="zverenec_id">
+              {% for z in zverenci %}<option value="{{ z.id }}">{{ z.meno }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label" for="usek">Úsek</label>
+            <input class="form-control" id="usek" name="usek" required
+                   value="{% if v.vzdialenost %}{{ v.vzdialenost | round(1) }} m letmo{% endif %}">
+          </div>
+          <div class="col-sm-3"><button class="btn btn-success w-100">Uložiť meranie</button></div>
+        </form>
+      {% endif %}
+    {% elif v.ciary | length == 2 %}
+      <p class="text-danger">Bežec nepretol obe čiary v správnom poradí (najprv zelenú, potom červenú).</p>
+    {% endif %}
+
+    {% for c in v.ciary %}
+      <h3 class="h6 mt-3">{% if v.ciary | length == 2 and loop.first %}Štartová čiara{% else %}Cieľová čiara{% endif %}
+        ({{ (c.poloha * 100) | round | int }} % šírky obrazu)</h3>
+      {% if c.casy %}
+        <table class="table table-sm w-auto">
+          <thead><tr><th>Prechod</th><th>Snímka</th><th>Čas od začiatku videa</th><th>Rozdiel od prvého</th></tr></thead>
+          <tbody>
+            {% for cas in c.casy %}
+              <tr><td>{{ loop.index }}.</td><td>{{ c.snimky[loop.index0] }}</td><td>{{ "%.3f" | format(cas) }} s</td>
+                <td>{% if not loop.first %}+{{ "%.3f" | format(cas - c.casy[0]) }} s{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <img class="img-fluid border rounded" src="data:image/jpeg;base64,{{ c.obrazok }}"
+             alt="Cieľová fotografia: stĺpce obrazu z čiary, čas ide zľava doprava">
+      {% else %}
+        <p>Cez túto čiaru nikto neprebehol.</p>
+      {% endif %}
+    {% endfor %}
+    <hr class="my-4">
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="row g-4">
+    <div class="col-lg-7">
+      <label class="form-label" for="video">Video</label>
+      <input class="form-control mb-3" id="video" name="video" type="file" accept="video/*" required>
+      <div class="position-relative" id="nahled-obal" hidden>
+        <video id="nahled" class="w-100 rounded bg-dark d-block" controls muted playsinline></video>
+        <canvas id="ciary" class="position-absolute top-0 start-0 w-100 h-100 pe-none"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="mb-3">
+        <label class="form-label" for="pocet">Čo merať</label>
+        <select class="form-select" id="pocet" name="pocet">
+          <option value="1">prechod cieľovou čiarou (aj viac bežcov, poradie a rozdiely)</option>
+          <option value="2">úsek medzi dvoma čiarami (letmý úsek, rýchlosť)</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="ciara1">Cieľová čiara (červená), % šírky obrazu</label>
+        <input class="form-range" id="ciara1" name="ciara1" type="range" min="1" max="99" value="50">
+      </div>
+      <div id="so-startom" hidden>
+        <div class="mb-3">
+          <label class="form-label" for="ciara2">Štartová čiara (zelená), % šírky obrazu</label>
+          <input class="form-range" id="ciara2" name="ciara2" type="range" min="1" max="99" value="20">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="vzdialenost">Vzdialenosť čiar na dráhe v metroch (nepovinné)</label>
+          <input class="form-control" id="vzdialenost" name="vzdialenost" inputmode="decimal" placeholder="10">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="fps">Fps pri natáčaní (nepovinné)</label>
+        <input class="form-control" id="fps" name="fps" inputmode="numeric" placeholder="napríklad 240">
+        <p class="form-text">Spomalené video telefón často uloží ako obyčajných 30 fps. Napíš skutočnú hodnotu.</p>
+      </div>
+      <button class="btn btn-primary">Zmerať</button>
+    </div>
+  </form>
+
+  <h2 class="h5 mt-4">Ako natočiť video</h2>
+  <ul class="col-lg-8">
+    <li>Mobil na statíve, kolmo na dráhu, kamera sa nesmie hýbať. Pri úseku musia byť v zábere obe čiary
+      (napríklad značky na dráhe 10 m od seba).</li>
+    <li>Nahrávaj ešte chvíľu po tom, ako bežec čiaru prebehne.</li>
+    <li>Čiara v obraze má byť tam, kde je čiara na dráhe. Najľahšie je postaviť mobil presne do predĺženia čiary:
+      vtedy je v strede obrazu.</li>
+  </ul>
+  <script src="{{ url_for('static', filename='stopky.js') }}"></script>
+{% endblock %}

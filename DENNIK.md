@@ -81,3 +81,19 @@
   bežcom z boku zo statívu; z televízneho prenosu sa dá merať frekvencia a kontakt, nie dĺžka kroku.
 - Čo nefungovalo a ako som to vyriešil: pevný prah na kópie nefungoval, lebo pri spomalenom videe zo statívu
   sa susedné snímky líšia len málo aj bez kópií. Prah je preto relatívny k danému videu.
+
+## 4. 12. 2026 – Fáza 6: stopky s virtuálnou fotobunkou a import z World Athletics (#12, #14)
+- Čo som robil: stopky v prehliadači (JavaScript, `static/stopky.js`): kamera sníma dráhu, v obraze je cieľová
+  čiara a keď ju bežec pretne, čas sa zastaví. Štart tlačidlom, zvukom (tlesknutie, odpočíta sa let zvuku 343 m/s)
+  alebo štartovou čiarou. Pod stopkami je cieľová fotografia ako z cieľovej kamery. Presnejšie meranie zo
+  spomaleného videa robí `stopky.py` (OpenCV): pri 240 fps na 0,004 s, aj viac bežcov a letmý úsek medzi dvoma
+  čiarami s rýchlosťou. Merania sa ukladajú k zverencovi (tabuľka `meranie`). Import z World Athletics
+  (`world_athletics.py`) načíta z profilu osobné rekordy a výsledky z posledného roka; uloží sa len to, čo
+  zaškrtnem. 18 nových testov, spolu 60.
+- Čo som sa naučil: fotobunka nepotrebuje rozpoznať bežca, stačí sledovať úzky pásik obrazu na čiare a porovnávať ho
+  s pozadím. Cieľová kamera na pretekoch funguje rovnako. Stránka World Athletics má všetky údaje vložené ako JSON
+  (Next.js), takže ich netreba vyberať z tabuliek.
+- Čo nefungovalo a ako som to vyriešil: na skutočnom videe sa fotobunka spustila aj na konci, keď sa kamera pohla
+  a mraky sa posunuli. Pozadie preto počítam z okolitých 2 sekúnd (nie z celého videa) a prechod platí, len keď sa
+  čiara do 2 sekúnd znova uvoľní. World Athletics niekedy stránku nedá stiahnuť (chyba 403), preto sa dá profil
+  uložiť v prehliadači a nahrať ako súbor.

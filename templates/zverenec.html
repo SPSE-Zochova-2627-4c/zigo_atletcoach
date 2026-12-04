@@ -6,6 +6,7 @@
     <h1>{{ zverenec.meno }}</h1>
   {% endif %}
   <a class="btn btn-outline-primary" href="{{ url_for('kalendar', zverenec_id=zverenec.id) }}">Kalendár tréningov</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('import_wa', zverenec_id=zverenec.id) }}">Načítať z World Athletics</a>
 
   <h2 class="h4 mt-4">Osobné rekordy</h2>
   {% if rekordy %}
@@ -86,6 +87,33 @@
     </div>
   {% else %}
     <p>Zatiaľ žiadne výsledky.</p>
+  {% endif %}
+
+  <h2 class="h4 mt-4">Merania stopkami</h2>
+  {% if merania %}
+    <div class="table-responsive">
+      <table class="table align-middle w-auto">
+        <thead><tr><th>Dátum</th><th>Úsek</th><th>Čas</th><th>Ako</th><th></th></tr></thead>
+        <tbody>
+          {% for m in merania %}
+            <tr>
+              <td class="text-nowrap">{{ m.datum | datum }}</td>
+              <td>{{ m.usek }}</td>
+              <td>{{ "%.2f" | format(m.cas) }} s</td>
+              <td>{{ sposoby[m.sposob] }}</td>
+              <td>
+                <form method="post" action="{{ url_for('zmazat_meranie', meranie_id=m.id) }}"
+                      onsubmit="return confirm('Naozaj zmazať toto meranie?')">
+                  <button class="btn btn-sm btn-outline-danger">Zmazať</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Zatiaľ žiadne. Odmeraj beh na stránke <a href="{{ url_for('stopky') }}">Stopky</a>.</p>
   {% endif %}
 
   <h2 class="h4 mt-4">Analýzy videa</h2>
