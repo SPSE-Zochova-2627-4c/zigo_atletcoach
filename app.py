@@ -1,4 +1,4 @@
-# AtletCoach – hlavný súbor appky. Spustíš ho príkazom: python app.py
+# AthleteCoach – hlavný súbor appky. Spustíš ho príkazom: python app.py
 import base64
 import calendar
 import io

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Spustí AtletCoach. Stačí dvakrát kliknúť na tento súbor vo Finderi.
+# Spustí AthleteCoach. Stačí dvakrát kliknúť na tento súbor vo Finderi.
 
 cd "$(dirname "$0")"                        # prejdi do priečinka projektu (tam, kde je tento súbor)
 

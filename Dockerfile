@@ -1,4 +1,4 @@
-# Obraz appky AtletCoach pre server. Postaví sa príkazom: docker compose build (pozri README, kapitola Nasadenie)
+# Obraz appky AthleteCoach pre server. Postaví sa príkazom: docker compose build (pozri README, kapitola Nasadenie)
 FROM python:3.13-slim
 
 # knižnice systému, ktoré potrebuje OpenCV (kreslenie a čítanie videa)

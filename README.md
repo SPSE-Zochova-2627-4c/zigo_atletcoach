@@ -1,4 +1,4 @@
-# AtletCoach
+# AthleteCoach
 
 [![Testy](https://github.com/SPSE-Zochova-2627-4c/zigo_atletcoach/actions/workflows/testy.yml/badge.svg)](https://github.com/SPSE-Zochova-2627-4c/zigo_atletcoach/actions/workflows/testy.yml)
 
@@ -405,7 +405,7 @@ a PyTorch pre model YOLO majú spolu niekoľko stoviek MB).
 
 Na serveri bežia dva programy v kontajneroch Docker (`docker-compose.yml`):
 
-- **app**: AtletCoach v serveri **gunicorn** (`wsgi.py`), nie vo vývojovom serveri Flasku. Obraz postaví
+- **app**: AthleteCoach v serveri **gunicorn** (`wsgi.py`), nie vo vývojovom serveri Flasku. Obraz postaví
   `Dockerfile`: Python 3.13, knižnice z `requirements.txt` a PyTorch len pre procesor.
 - **caddy**: reverzná proxy. Prijíma požiadavky z internetu na portoch 80 a 443, sama si vybaví certifikát
   Let's Encrypt pre doménu a požiadavky pošle appke. Prehliadač tak komunikuje cez **HTTPS** (šifrovane), čo

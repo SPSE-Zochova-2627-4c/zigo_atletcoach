@@ -1,4 +1,4 @@
--- Návrh databázy AtletCoach. Appka tento súbor vykoná pri každom spustení.
+-- Návrh databázy AthleteCoach. Appka tento súbor vykoná pri každom spustení.
 -- IF NOT EXISTS znamená: tabuľku vytvor, len keď ešte neexistuje (uložené dáta ostanú).
 
 CREATE TABLE IF NOT EXISTS pouzivatel (

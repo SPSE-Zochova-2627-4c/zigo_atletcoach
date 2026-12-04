@@ -1,4 +1,4 @@
-# Denník projektu AtletCoach
+# Denník projektu AthleteCoach
 
 ## 13. 11. 2026 – Fáza 0: štart
 - Čo som robil: založil som nový projekt od nuly; stará verzia ostala vo vetve `stara-verzia`.

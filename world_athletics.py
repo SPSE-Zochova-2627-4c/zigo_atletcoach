@@ -40,7 +40,7 @@ def cislo_atleta(text):
 
 def stiahni_html(cislo):
     """Stiahne stránku profilu. Jediné miesto, ktoré ide na internet (testy ho nahradia)."""
-    poziadavka = urllib.request.Request(ADRESA.format(cislo), headers={"User-Agent": "AtletCoach/1.0 (maturitny projekt)"})
+    poziadavka = urllib.request.Request(ADRESA.format(cislo), headers={"User-Agent": "AthleteCoach/1.0 (maturitny projekt)"})
     try:
         with urllib.request.urlopen(poziadavka, timeout=15) as odpoved:
             return odpoved.read().decode("utf-8")
