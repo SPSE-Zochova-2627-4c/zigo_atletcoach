@@ -3,15 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AtletCoach</title>
+  <title>AthleteCoach</title>
   <link rel="icon" href="data:,">  {# prázdna ikona, aby prehliadač nepýtal favicon.ico (chyba 404) #}
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+  {# náš vzhľad: farby, písmo a zaoblenie; musí byť až za Bootstrapom, aby ho prepísal #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vzhlad.css') }}">
 </head>
 <body>
   {# Horné menu. Čo v ňom je, závisí od toho, či si prihlásený a akú máš rolu. #}
-  <nav class="navbar navbar-expand-md bg-dark" data-bs-theme="dark">
-    <div class="container">
-      <a class="navbar-brand" href="{{ url_for('domov') }}">AtletCoach</a>
+  <nav class="navbar navbar-expand-md" data-bs-theme="dark">
+    <div class="container-xxl px-3 px-md-5">
+      <a class="navbar-brand" href="{{ url_for('domov') }}">Athlete<em>Coach</em></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -50,15 +52,25 @@
     </div>
   </nav>
 
-  <main class="container py-4">
-    {# Krátke správy pre používateľa, napríklad „Si prihlásený.“ #}
-    {% for sprava in get_flashed_messages() %}
-      <div class="alert alert-info">{{ sprava }}</div>
-    {% endfor %}
+  <main>
+    {# Úvod s fotkou na tmavom pozadí (má ho len domovská stránka) #}
+    {% block uvod %}{% endblock %}
 
-    {# Sem každá stránka vloží svoj obsah. #}
-    {% block obsah %}{% endblock %}
+    {# Svetlý hárok, na ktorom je obsah stránky #}
+    <div class="harok">
+      {# Krátke správy pre používateľa, napríklad „Si prihlásený.“ #}
+      {% for sprava in get_flashed_messages() %}
+        <div class="alert alert-info">{{ sprava }}</div>
+      {% endfor %}
+
+      {# Sem každá stránka vloží svoj obsah. #}
+      {% block obsah %}{% endblock %}
+    </div>
   </main>
+
+  <footer class="paticka">
+    AthleteCoach · maturitný projekt · Tomáš Žigo, SPŠE Zochova 9, Bratislava
+  </footer>
 
   <script src="{{ url_for('static', filename='bootstrap.bundle.min.js') }}"></script>
 </body>

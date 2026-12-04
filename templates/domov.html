@@ -1,12 +1,68 @@
 {% extends "base.html" %}
-{% block obsah %}
-  <h1>AtletCoach</h1>
-  <p class="lead">Webová aplikácia pre trénera a jeho bežcov.</p>
 
-  {% if ja %}
-    <p>Si prihlásený ako <strong>{{ ja.meno }}</strong>, tvoja rola je <strong>{{ roly[ja.rola] }}</strong>.</p>
-  {% else %}
-    <a class="btn btn-primary" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a>
-    <a class="btn btn-outline-primary" href="{{ url_for('registracia') }}">Vytvoriť účet</a>
-  {% endif %}
+{% block uvod %}
+  {# Úvod: fotka z majstrovstiev sveta do 20 rokov v Eugene, nadpis je na nej #}
+  <section class="uvod-foto">
+    <img src="{{ url_for('static', filename='fotky/beh-eugene.webp') }}" width="1600" height="1067"
+         alt="Tomáš Žigo beží za Slovensko na majstrovstvách sveta do 20 rokov v Eugene 2026">
+    <div class="uvod-text">
+      <p class="ocko">Pre trénerov atletiky a ich bežcov</p>
+      <h1 class="velky-nadpis">Tréning, výsledky a technika behu <em>na jednom mieste</em></h1>
+      <p class="lead">Výsledky a osobné rekordy, kalendár tréningov, stopky s fotobunkou a rozbor behu z videa.</p>
+      {% if ja %}
+        <p>Si prihlásený ako <strong>{{ ja.meno }}</strong>, tvoja rola je <strong>{{ roly[ja.rola] }}</strong>.</p>
+        {% if ja.rola == 'zverenec' %}
+          <a class="btn btn-signal btn-lg" href="{{ url_for('zverenec', zverenec_id=ja.id) }}">Moje výsledky</a>
+          <a class="btn btn-signal-obrys btn-lg" href="{{ url_for('kalendar', zverenec_id=ja.id) }}">Kalendár</a>
+        {% else %}
+          <a class="btn btn-signal btn-lg" href="{{ url_for('zverenci') }}">Zverenci</a>
+          <a class="btn btn-signal-obrys btn-lg" href="{{ url_for('stopky') }}">Stopky</a>
+        {% endif %}
+      {% else %}
+        <a class="btn btn-signal btn-lg" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a>
+        <a class="btn btn-signal-obrys btn-lg" href="{{ url_for('registracia') }}">Vytvoriť účet</a>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block obsah %}
+  <p class="ocko">Čo aplikácia vie</p>
+  <h2 class="h1 mb-4">Štyri veci, ktoré tréner robí <em>každý týždeň</em></h2>
+  <div class="dlazdice">
+    <div class="dlazdica tmava">
+      <h3>Analýza behu z videa</h3>
+      <p>Kontakt so zemou, let, frekvencia, dĺžka kroku a uhly. Dopady a odrazy určí natrénovaný model, pri prekážkach aj medzičasy.</p>
+    </div>
+    <div class="dlazdica prechod">
+      <h3>Stopky s fotobunkou</h3>
+      <p>Kamera zastaví čas, keď bežec pretne čiaru v obraze. Zo spomaleného videa je čas presný na tisíciny.</p>
+    </div>
+    <div class="dlazdica">
+      <h3>Výsledky a rekordy</h3>
+      <p>Výsledky z pretekov, osobné rekordy a grafy výkonnosti. Dajú sa načítať aj z profilu na World Athletics.</p>
+    </div>
+    <div class="dlazdica">
+      <h3>Kalendár tréningov</h3>
+      <p>Tréner tréning naplánuje, zverenec zapíše, či ho splnil a ako sa cítil.</p>
+    </div>
+  </div>
+
+  {# O autorovi: fotky z Eugene #}
+  <section class="autor">
+    <div class="autor-fotky">
+      <img src="{{ url_for('static', filename='fotky/ciel-eugene.webp') }}" width="1600" height="1067"
+           alt="Tomáš Žigo a francúzsky bežec v cieli na majstrovstvách sveta do 20 rokov v Eugene">
+      <img src="{{ url_for('static', filename='fotky/tim-eugene.webp') }}" width="900" height="1599"
+           alt="Štyria slovenskí atléti na dráhe štadióna Hayward Field v Eugene">
+    </div>
+    <div>
+      <p class="ocko">O autorovi</p>
+      <h2 class="h1">Aplikáciu robí <em>bežec</em></h2>
+      <p>AthleteCoach je maturitný projekt Tomáša Žiga zo SPŠE Zochova 9 v Bratislave. Tomáš je šprintér na 400 m
+        a reprezentant Slovenska, v roku 2026 bežal na majstrovstvách sveta do 20 rokov v Eugene.</p>
+      <p class="mb-0">S potrebou takéhoto nástroja sa stretáva na vlastných tréningoch: výsledky, tréningy
+        a rozbor techniky chce mať s trénerom na jednom mieste.</p>
+    </div>
+  </section>
 {% endblock %}

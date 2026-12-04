@@ -1,22 +1,32 @@
 {% extends "base.html" %}
 {% block obsah %}
-  <h1>Registrácia</h1>
-  <form method="post" class="col-md-6 col-lg-4">
-    <div class="mb-3">
-      <label class="form-label" for="meno">Používateľské meno</label>
-      <input class="form-control" id="meno" name="meno" required minlength="3">
+  <div class="row align-items-center">
+    <div class="col-lg-6">
+      <p class="ocko">Registrácia</p>
+      <h1>Nový <em>účet</em></h1>
+      <p class="lead">Tréner aj zverenec si účet vytvorí sám. Tréner potom pošle zverencovi žiadosť.</p>
+      <form method="post" class="col-md-8">
+        <div class="mb-3">
+          <label class="form-label" for="meno">Používateľské meno</label>
+          <input class="form-control" id="meno" name="meno" required minlength="3">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="heslo">Heslo (aspoň 6 znakov)</label>
+          <input class="form-control" id="heslo" name="heslo" type="password" required minlength="6">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="rola">Som</label>
+          <select class="form-select" id="rola" name="rola">
+            <option value="zverenec">zverenec (atlét)</option>
+            <option value="trener">tréner</option>
+          </select>
+        </div>
+        <button class="btn btn-primary">Vytvoriť účet</button>
+      </form>
     </div>
-    <div class="mb-3">
-      <label class="form-label" for="heslo">Heslo (aspoň 6 znakov)</label>
-      <input class="form-control" id="heslo" name="heslo" type="password" required minlength="6">
+    <div class="col-lg-5 offset-lg-1 d-none d-lg-block">
+      <img class="foto-karta" src="{{ url_for('static', filename='fotky/tim-eugene.webp') }}"
+           alt="Štyria slovenskí atléti na dráhe štadióna Hayward Field v Eugene" width="900" height="1599">
     </div>
-    <div class="mb-3">
-      <label class="form-label" for="rola">Som</label>
-      <select class="form-select" id="rola" name="rola">
-        <option value="zverenec">zverenec (atlét)</option>
-        <option value="trener">tréner</option>
-      </select>
-    </div>
-    <button class="btn btn-primary">Vytvoriť účet</button>
-  </form>
+  </div>
 {% endblock %}

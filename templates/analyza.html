@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block obsah %}
-  <h1>Analýza behu: {{ zverenec.meno }}</h1>
+  <p class="ocko">Výsledok analýzy videa</p>
+  <h1>Analýza <em>behu</em>: {{ zverenec.meno }}</h1>
   <p class="text-body-secondary">{{ analyza.nazov }}, {{ analyza.datum | datum }}, {{ v.fps }} fps,
     {% set n = v.kroky | length %}{{ n }} {% if n == 1 %}dopad{% elif 2 <= n <= 4 %}dopady{% else %}dopadov{% endif %}.
     Dopady a odrazy určil

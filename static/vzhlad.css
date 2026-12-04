@@ -1,0 +1,405 @@
+/* AthleteCoach – vlastný vzhľad nad Bootstrapom.
+   Stránka je tmavá ako štadión v noci a obsah leží na svetlom zaoblenom „hárku“ papiera.
+   Nadpisy sú veľké a tenké a jedno slovo v nich je kurzívou s pätkami (<em>).
+   Jedna výrazná farba, oranžovočervená ako tartanová dráha, je len na tlačidlá a značky.
+   Bootstrap ostáva, len mu cez jeho premenné (--bs-…) dáme naše farby, písmo a zaoblenie. */
+
+/* ---------- písma (sú v static/pisma, licencia SIL Open Font License) ---------- */
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 100 900;                     /* jeden súbor so všetkými hrúbkami písma */
+  font-display: swap;
+  src: url("pisma/inter-tight-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+                 U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {                                /* č, ď, ľ, ĺ, ň, ŕ, š, ť, ž sú v rozšírenej latinke */
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("pisma/inter-tight-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+                 U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("pisma/instrument-serif-kurziva-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+                 U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("pisma/instrument-serif-kurziva-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+                 U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------- farby a premenné ---------- */
+:root {
+  --ac-noc: #12213B;          /* tmavomodrá ako nočný štadión: pozadie, menu, päta */
+  --ac-hlbka: #1C3155;        /* o stupeň svetlejšia plocha na tmavom */
+  --ac-papier: #F2EEE7;       /* teplý papier: hárok s obsahom */
+  --ac-ovos: #E8E1D5;         /* tmavší papier: dlaždice a správy na hárku */
+  --ac-pole: #FBFAF7;         /* políčka formulárov a karty */
+  --ac-tartan: #FF6A3D;       /* farba dráhy: tlačidlá a značky na tmavom */
+  --ac-tehla: #B4361C;        /* tmavší tartan: tlačidlá a odkazy na papieri */
+  --ac-atrament: #12213B;     /* text na papieri */
+  --ac-siva: #4B5565;         /* vedľajší text na papieri */
+  --ac-svetla: #F7F4EE;       /* text na tmavom */
+  --ac-svetla-siva: #B9C3D6;  /* vedľajší text na tmavom */
+  --ac-ciara: rgba(18, 33, 59, 0.14);
+  --ac-pismo: "Inter Tight", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --ac-kurziva: "Instrument Serif", Georgia, "Times New Roman", serif;
+
+  /* Bootstrap používa tieto premenné všade, takže stačí zmeniť ich */
+  --bs-body-font-family: var(--ac-pismo);
+  --bs-body-bg: var(--ac-noc);
+  --bs-body-color: var(--ac-atrament);
+  --bs-emphasis-color: var(--ac-atrament);
+  --bs-secondary-color: var(--ac-siva);
+  --bs-tertiary-bg: var(--ac-ovos);
+  --bs-border-color: var(--ac-ciara);
+  --bs-border-radius: 8px;
+  --bs-border-radius-sm: 4px;
+  --bs-border-radius-lg: 12px;
+  --bs-link-color: var(--ac-tehla);
+  --bs-link-color-rgb: 180, 54, 28;
+  --bs-link-hover-color: #8F2A15;
+  --bs-link-hover-color-rgb: 143, 42, 21;
+  --bs-focus-ring-color: rgba(255, 106, 61, 0.35);
+}
+
+body {
+  background: var(--ac-noc);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- horné menu na tmavom ---------- */
+.navbar {
+  --bs-navbar-padding-y: 1rem;
+  --bs-navbar-color: var(--ac-svetla-siva);
+  --bs-navbar-hover-color: var(--ac-svetla);
+  --bs-navbar-active-color: var(--ac-tartan);
+  --bs-navbar-brand-color: var(--ac-svetla);
+  --bs-navbar-brand-hover-color: var(--ac-svetla);
+}
+.navbar-brand {
+  font-weight: 300;
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+}
+.navbar-brand em {
+  font-family: var(--ac-kurziva);
+  font-size: 1.12em;
+  color: var(--ac-tartan);
+}
+.navbar .nav-link,
+.navbar .navbar-text { font-size: 0.95rem; }
+.navbar-text { color: var(--ac-svetla-siva); }
+
+/* ---------- hárok s obsahom: svetlý papier položený na tmavej ploche ---------- */
+main { padding: 0 0.75rem 0.75rem; }
+.harok {
+  --bs-body-bg: var(--ac-papier);           /* tabuľky a políčka vo vnútri hárku majú papierové pozadie */
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  background: var(--ac-papier);
+  color: var(--ac-atrament);
+  border-radius: 12px;
+}
+@media (min-width: 768px) {
+  .harok { padding: 3rem; }
+}
+
+/* ---------- nadpisy: veľké, tenké, jedno slovo kurzívou ---------- */
+h1, .h1 {
+  font-weight: 300;
+  font-size: clamp(2.1rem, 1.5rem + 2vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin-bottom: 1rem;
+}
+h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 {
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+h1 em, h2 em, .velky-nadpis em {
+  font-family: var(--ac-kurziva);
+  font-weight: 400;
+  font-size: 1.15em;
+  letter-spacing: 0;
+}
+.lead { font-weight: 400; color: var(--ac-siva); }
+
+/* malý nadpis nad nadpisom („očko“) s bodkou vo farbe dráhy */
+.ocko {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ac-tehla);
+}
+.ocko::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ac-tartan);
+}
+
+/* ---------- tlačidlá: malé zaoblenie, bez tieňa ---------- */
+.btn {
+  --bs-btn-font-weight: 500;
+  --bs-btn-padding-x: 1.15rem;
+  --bs-btn-border-radius: 4px;
+  --bs-btn-focus-shadow-rgb: 255, 106, 61;
+  letter-spacing: -0.01em;
+}
+.btn-sm { --bs-btn-padding-x: 0.7rem; --bs-btn-border-radius: 4px; }
+.btn-lg { --bs-btn-border-radius: 4px; }
+
+.btn-primary {                              /* hlavná akcia na papieri: tehlová */
+  --bs-btn-color: var(--ac-svetla);
+  --bs-btn-bg: var(--ac-tehla);
+  --bs-btn-border-color: var(--ac-tehla);
+  --bs-btn-hover-color: var(--ac-svetla);
+  --bs-btn-hover-bg: #9A2D16;
+  --bs-btn-hover-border-color: #9A2D16;
+  --bs-btn-active-color: var(--ac-svetla);
+  --bs-btn-active-bg: #852612;
+  --bs-btn-active-border-color: #852612;
+  --bs-btn-disabled-color: var(--ac-svetla);
+  --bs-btn-disabled-bg: var(--ac-tehla);
+  --bs-btn-disabled-border-color: var(--ac-tehla);
+}
+.btn-success {                              /* uloženie: tmavomodrá */
+  --bs-btn-color: var(--ac-svetla);
+  --bs-btn-bg: var(--ac-noc);
+  --bs-btn-border-color: var(--ac-noc);
+  --bs-btn-hover-color: var(--ac-svetla);
+  --bs-btn-hover-bg: var(--ac-hlbka);
+  --bs-btn-hover-border-color: var(--ac-hlbka);
+  --bs-btn-active-color: var(--ac-svetla);
+  --bs-btn-active-bg: #0B1628;
+  --bs-btn-active-border-color: #0B1628;
+  --bs-btn-disabled-color: var(--ac-svetla);
+  --bs-btn-disabled-bg: var(--ac-noc);
+  --bs-btn-disabled-border-color: var(--ac-noc);
+}
+.btn-outline-primary,
+.btn-outline-secondary {                    /* vedľajšia akcia: tenký obrys */
+  --bs-btn-color: var(--ac-atrament);
+  --bs-btn-border-color: rgba(18, 33, 59, 0.3);
+  --bs-btn-hover-color: var(--ac-svetla);
+  --bs-btn-hover-bg: var(--ac-noc);
+  --bs-btn-hover-border-color: var(--ac-noc);
+  --bs-btn-active-color: var(--ac-svetla);
+  --bs-btn-active-bg: var(--ac-noc);
+  --bs-btn-active-border-color: var(--ac-noc);
+}
+.btn-signal {                               /* hlavná akcia na tmavom: farba dráhy, tmavé písmo */
+  --bs-btn-color: var(--ac-noc);
+  --bs-btn-bg: var(--ac-tartan);
+  --bs-btn-border-color: var(--ac-tartan);
+  --bs-btn-hover-color: var(--ac-noc);
+  --bs-btn-hover-bg: #FF8560;
+  --bs-btn-hover-border-color: #FF8560;
+  --bs-btn-active-color: var(--ac-noc);
+  --bs-btn-active-bg: #FF9B7C;
+  --bs-btn-active-border-color: #FF9B7C;
+}
+.btn-signal-obrys {                         /* vedľajšia akcia na tmavom */
+  --bs-btn-color: var(--ac-tartan);
+  --bs-btn-border-color: var(--ac-tartan);
+  --bs-btn-hover-color: var(--ac-noc);
+  --bs-btn-hover-bg: var(--ac-tartan);
+  --bs-btn-hover-border-color: var(--ac-tartan);
+  --bs-btn-active-color: var(--ac-noc);
+  --bs-btn-active-bg: var(--ac-tartan);
+  --bs-btn-active-border-color: var(--ac-tartan);
+}
+
+/* ---------- formuláre ---------- */
+.form-control,
+.form-select {
+  background-color: var(--ac-pole);
+  border-color: rgba(18, 33, 59, 0.22);
+  border-radius: 4px;
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ac-tartan);
+  box-shadow: 0 0 0 0.2rem rgba(255, 106, 61, 0.25);
+}
+.form-check-input:checked {
+  background-color: var(--ac-tehla);
+  border-color: var(--ac-tehla);
+}
+.form-check-input:focus { box-shadow: 0 0 0 0.2rem rgba(255, 106, 61, 0.25); }
+.form-range { accent-color: var(--ac-tehla); }
+.form-range::-webkit-slider-thumb { background: var(--ac-tehla); }
+.form-range::-moz-range-thumb { background: var(--ac-tehla); }
+.form-label { font-weight: 500; }
+
+/* ---------- tabuľky, karty, správy ---------- */
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--ac-atrament);
+  --bs-table-border-color: var(--ac-ciara);
+}
+.table > thead th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ac-siva);
+}
+.table-primary {                            /* dnešný deň v kalendári */
+  --bs-table-bg: #FFE2D7;
+  --bs-table-color: var(--ac-atrament);
+  --bs-table-border-color: var(--ac-ciara);
+}
+.table-light {                              /* dni z iného mesiaca */
+  --bs-table-bg: var(--ac-ovos);
+  --bs-table-border-color: var(--ac-ciara);
+}
+.card {
+  --bs-card-bg: var(--ac-pole);
+  --bs-card-border-color: var(--ac-ciara);
+  --bs-card-border-radius: 8px;
+}
+.alert {
+  --bs-alert-border-radius: 4px;
+}
+.alert-info {
+  --bs-alert-color: var(--ac-atrament);
+  --bs-alert-bg: var(--ac-ovos);
+  --bs-alert-border-color: transparent;
+  border-left: 4px solid var(--ac-tartan);
+}
+.list-group {
+  --bs-list-group-bg: var(--ac-pole);
+  --bs-list-group-border-color: var(--ac-ciara);
+}
+img.rounded, .img-thumbnail { border-radius: 8px !important; }
+
+/* ---------- domovská stránka: úvod s fotkou, dlaždice a autor ---------- */
+.uvod-foto {                                /* fotka v tmavom ráme, nadpis leží na nej */
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  max-width: 1320px;
+  min-height: min(80vh, 46rem);
+  margin: 0 auto 0.75rem;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ac-hlbka);
+}
+.uvod-foto > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;                        /* fotka vyplní celý rám, okraje sa orežú */
+  object-position: 30% 30%;
+}
+.uvod-foto::after {                         /* stmavenie, aby bol biely text na fotke čitateľný */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(18, 33, 59, 0.95) 0%, rgba(18, 33, 59, 0.78) 55%, rgba(18, 33, 59, 0) 85%);
+}
+.uvod-text {
+  position: relative;
+  z-index: 1;                               /* text je nad stmavením */
+  max-width: 44rem;
+  padding: 2rem 1.25rem;
+  color: var(--ac-svetla);
+}
+.uvod-text .ocko { color: var(--ac-tartan); }
+.uvod-text .lead { color: var(--ac-svetla-siva); font-size: 1.2rem; }
+.uvod-text .btn { margin: 0.25rem 0.5rem 0.25rem 0; }
+@media (min-width: 992px) {                 /* na širokej obrazovke je text vpravo, bežec vľavo */
+  .uvod-foto { align-items: center; justify-content: flex-end; }
+  .uvod-foto::after {
+    background: linear-gradient(270deg, rgba(18, 33, 59, 0.94) 0%, rgba(18, 33, 59, 0.72) 38%, rgba(18, 33, 59, 0) 68%);
+  }
+  .uvod-text { max-width: 40rem; padding: 3rem; }
+}
+.velky-nadpis {
+  font-weight: 300;
+  font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--ac-svetla);
+}
+
+.dlazdice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+.dlazdica {
+  padding: 1.75rem;
+  border-radius: 8px;
+  background: var(--ac-ovos);
+  color: var(--ac-atrament);
+}
+.dlazdica h3 { font-size: 1.5rem; font-weight: 300; margin-bottom: 0.75rem; }
+.dlazdica p { margin: 0; color: var(--ac-siva); }
+.dlazdica.tmava { background: var(--ac-noc); color: var(--ac-svetla); }
+.dlazdica.tmava p { color: var(--ac-svetla-siva); }
+.dlazdica.prechod { background: linear-gradient(180deg, #FF9473 0%, var(--ac-ovos) 90%); }
+.dlazdica.prechod p { color: var(--ac-atrament); }
+
+.autor {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  margin-top: 4rem;
+}
+@media (min-width: 992px) {
+  .autor { grid-template-columns: 1.3fr 1fr; gap: 3rem; }
+}
+.autor-fotky {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+.autor-fotky img,
+.foto-karta {
+  display: block;
+  width: 100%;
+  height: 24rem;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.foto-karta { height: 34rem; }
+
+/* ---------- päta ---------- */
+.paticka {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2rem;
+  font-size: 0.85rem;
+  color: var(--ac-svetla-siva);
+}
+@media (min-width: 768px) {
+  .paticka { padding: 1.5rem 3rem 2rem; }
+}
+
+/* grafy výkonnosti majú priehľadné pozadie, v rámčeku dostanú svetlé */
+img.border { background: var(--ac-pole); padding: 0.5rem; }

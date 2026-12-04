@@ -29,7 +29,7 @@ def prihlas(klient, meno, heslo="tajne123"):
 def test_domov_sa_zobrazi(klient):
     odpoved = klient.get("/")
     assert odpoved.status_code == 200
-    assert "AtletCoach" in odpoved.text
+    assert "AthleteCoach" in odpoved.text
 
 
 def test_prvy_pouzivatel_je_admin(klient):

@@ -406,8 +406,8 @@ def graf(zverenec_id):
     casy = [v["cas"] for v in vysledky]
     obrazok = Figure(figsize=(6, 3))                        # obrázok 6 × 3 palce
     osi = obrazok.subplots()                                # do osí sa kreslí
-    osi.plot(datumy, casy, marker="o", color="#0d6efd")
-    osi.axhline(min(casy), linestyle="--", color="#198754", label=f"osobný rekord {sekundy_na_cas(min(casy))}")
+    osi.plot(datumy, casy, marker="o", color="#B4361C")          # tehlová ako tlačidlá appky
+    osi.axhline(min(casy), linestyle="--", color="#12213B", label=f"osobný rekord {sekundy_na_cas(min(casy))}")
     if max(casy) - min(casy) < 0.2:                         # časy skoro rovnaké: os aspoň ±0,1 s, inak by sa
         osi.set_ylim(min(casy) - 0.1, max(casy) + 0.1)      # popisy opakovali (7.22, 7.22, 7.22…)
     if min(datumy) == max(datumy):                          # všetky výsledky v jeden deň: ukáž týždeň okolo
@@ -420,7 +420,7 @@ def graf(zverenec_id):
     osi.grid(alpha=0.3)
     obrazok.autofmt_xdate()                                 # dátumy na osi x šikmo, aby sa neprekrývali
     subor = io.BytesIO()                                    # „súbor“ v pamäti, nie na disku
-    obrazok.savefig(subor, format="png", dpi=100, bbox_inches="tight")
+    obrazok.savefig(subor, format="png", dpi=100, bbox_inches="tight", transparent=True)   # priehľadné pozadie
     return Response(subor.getvalue(), mimetype="image/png")
 
 

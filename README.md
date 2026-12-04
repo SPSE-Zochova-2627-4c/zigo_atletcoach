@@ -174,7 +174,7 @@ profil uložiť v prehliadači ako súbor HTML a nahrať ho.
 | `.github/workflows/testy.yml` | automatické testy na GitHube (GitHub Actions) |
 | `schema.sql` | návrh databázy (tabuľky) |
 | `templates/` | HTML šablóny (Jinja), `base.html` je spoločný rám s menu |
-| `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile, `stopky.js` |
+| `static/` | Bootstrap 5.3 (štýly a skript pre menu na mobile), `vzhlad.css` (náš vzhľad), `stopky.js`, písma v `pisma/` a fotky z Eugene v `fotky/` |
 | `test_*.py` | automatické testy (pytest) |
 | `spustit.command` | spustenie dvojklikom na Macu |
 
@@ -539,7 +539,7 @@ Každý test má vlastnú prázdnu databázu.
 |---|---|
 | Jazyk a server | Python 3.13, Flask 3.1, šablóny Jinja |
 | Databáza | SQLite cez modul `sqlite3`, ktorý je priamo v Pythone |
-| Vzhľad | Bootstrap 5.3, uložený v `static/` (funguje aj bez internetu) |
+| Vzhľad | Bootstrap 5.3 a vlastný `static/vzhlad.css`: tmavomodrá plocha, obsah na svetlom „hárku“, oranžovočervená farba dráhy na tlačidlá, písma Inter Tight a Instrument Serif (licencia SIL OFL), všetko uložené v `static/` (funguje aj bez internetu) |
 | Počítačové videnie | MediaPipe 1.2.3 (Pose Landmarker, 33 bodov kostry), OpenCV (čítanie videa, kreslenie kostry) |
 | Strojové učenie | scikit-learn 1.9 (Random Forest), dáta FootNet (80 bežcov, silomer) |
 | Detekcia prekážok | Ultralytics 8.4 (YOLO11n), pri príprave dát učiteľ D-FINE (Objects365) |
