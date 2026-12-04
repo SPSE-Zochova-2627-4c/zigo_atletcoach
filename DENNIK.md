@@ -58,3 +58,26 @@
   zapísať aj vlastný tréning. Graf časov v každej disciplíne kreslí matplotlib ako obrázok PNG. 37 testov.
 - Čo som sa naučil:
 - Čo nefungovalo a ako som to vyriešil:
+
+## 3. 12. 2026 – Presnejšie kroky: zámena nôh a rozpadnuté kontakty
+- Čo som robil: na videu behu z boku (240 fps) sme snímku po snímke okom označili dopady a odrazy a porovnali ich
+  s appkou. MediaPipe pri zábere z boku zamieňa ľavú a pravú nohu (na pár snímok aj na dlhší úsek) a niekedy
+  položí obe nohy na jedno miesto. Pribudlo sledovanie nôh zo snímky na snímku (`oprav_zamenu_noh`), kĺzavý medián
+  proti krátkym skokom bodov (`odstran_skoky`) a spojenie kúskov jedného kontaktu (`spoj_kusky`). Priemerná chyba
+  dopadu a odrazu na tomto videu klesla z 40 ms na 19 ms a kontakt sa už nerozpadne na dva. 3 nové testy.
+- Čo som sa naučil: najprv treba mať „pravdu“ (ručne označené snímky), inak nevieme, či zmena pomohla.
+  Pri označovaní treba pozerať na tieň: noha, ktorá sa kĺže tesne nad dráhou, ešte nie je na zemi.
+- Čo nefungovalo a ako som to vyriešil: model kostry `heavy` sa nedal stiahnuť. Režim bez vyhladzovania
+  (IMAGE) dopady nezlepšil, oneskorenie teda nespôsobuje vyhladzovanie v MediaPipe.
+
+## 3. 12. 2026 – Šprint z televízneho prenosu: zopakované snímky a výber bežca
+- Čo som robil: analýzu sme skúsili na zázname obrazovky z behu na 400 m v Ostrave. 15 % snímok bola len kópia
+  predošlej (prenos 50 fps nahratý ako 60 fps), takže noha na kópii „stála“ a časy sa rátali so zlým fps.
+  Appka teraz kópie nájde (snímka sa od predošlej líši menej ako desatinou bežného rozdielu), vynechá ich
+  a prepočíta fps (60 → 50). Pribudlo aj sledovanie stále toho istého bežca (`vyber_bezca`), keď je v zábere
+  viac bežcov. 2 nové testy.
+- Čo som sa naučil: MediaPipe s hľadaním viacerých postáv prestane bežca plynulo sledovať a body sú zašumené
+  (chyba 47 ms namiesto 19 ms), preto je predvolene zapnutá len jedna postava. Na meranie treba video s jedným
+  bežcom z boku zo statívu; z televízneho prenosu sa dá merať frekvencia a kontakt, nie dĺžka kroku.
+- Čo nefungovalo a ako som to vyriešil: pevný prah na kópie nefungoval, lebo pri spomalenom videe zo statívu
+  sa susedné snímky líšia len málo aj bez kópií. Prah je preto relatívny k danému videu.

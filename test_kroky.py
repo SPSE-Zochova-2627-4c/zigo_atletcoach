@@ -50,6 +50,49 @@ def test_najde_dopady_a_odrazy():
         assert 40 <= krok["kontakt_ms"] <= 130          # skutočný kontakt je 100 ms (presnosť meria test nižšie)
 
 
+def vymen_nohy(body):
+    """Body s vymenenou ľavou a pravou nohou (takú chybu robí MediaPipe pri zábere z boku)."""
+    nove = list(body)
+    for a, b in zip(kroky.BODY_NOHY["ľavá"], kroky.BODY_NOHY["pravá"]):
+        nove[a], nove[b] = body[b], body[a]
+    return nove
+
+
+def kontakty(snimky):
+    return [(k["noha"], k["dopad"], k["odraz"]) for k in vypocitaj(snimky, FPS, 180)["kroky"]]
+
+
+def test_zamena_noh_sa_opravi():
+    """MediaPipe zamení nohy na 3 krátkych úsekoch a na jednom dlhom (0,2 s). Výsledok má byť rovnaký."""
+    snimky = umely_beh()
+    pokazene = list(snimky)
+    for zaciatok, dlzka in ((60, 3), (150, 5), (230, 48), (380, 2)):
+        for i in range(zaciatok, zaciatok + dlzka):
+            pokazene[i] = vymen_nohy(snimky[i])
+    opravene, pocet = kroky.oprav_zamenu_noh(pokazene)
+    assert pocet == 3 + 5 + 48 + 2
+    assert opravene == [list(s) for s in snimky]
+    assert kontakty(pokazene) == kontakty(snimky)
+
+
+def test_kratky_skok_bodu_zmizne():
+    """Na 2 snímkach MediaPipe položí pravú nohu na miesto ľavej. Kontakty sa nesmú rozpadnúť."""
+    snimky = umely_beh()
+    pokazene = [list(s) for s in snimky]
+    for i in (100, 101):
+        for a, b in zip(kroky.BODY_NOHY["ľavá"], kroky.BODY_NOHY["pravá"]):
+            pokazene[i][b] = snimky[i][a]
+    assert kontakty(pokazene) == kontakty(snimky)
+
+
+def test_rozpadnuty_kontakt_sa_spoji():
+    kusky = [{"noha": "ľavá", "dopad": 100, "odraz": 110}, {"noha": "ľavá", "dopad": 118, "odraz": 125},
+             {"noha": "pravá", "dopad": 150, "odraz": 170}, {"noha": "pravá", "dopad": 260, "odraz": 280}]
+    spojene = kroky.spoj_kusky(kusky, FPS)      # medzera 8 snímok = 33 ms je kúsok, 90 snímok je ďalší krok
+    assert sorted((k["noha"], k["dopad"], k["odraz"]) for k in spojene) == [
+        ("pravá", 150, 170), ("pravá", 260, 280), ("ľavá", 100, 125)]
+
+
 def test_priemery_kroku():
     snimky = umely_beh()
     p = vypocitaj(snimky, FPS, 180)["priemer"]
@@ -111,3 +154,44 @@ def test_hodnotenie_techniky():
     assert podla_nazvu["Náklon trupu"]["ok"] is False
     assert podla_nazvu["Náklon trupu"]["tip"] != ""
     assert podla_nazvu["Rýchlosť"]["ok"] is None       # rýchlosť len ukazujeme, nehodnotíme
+
+
+def test_zopakovane_snimky_sa_vynechaju(tmp_path):
+    """Video so štvorcom, ktorý sa hýbe. Snímky 5, 11 a 17 sú kópiou predošlej (ako pri prevode 50 → 60 fps)."""
+    import cv2
+    import kostra
+    cesta = str(tmp_path / "video.avi")
+    zapis = cv2.VideoWriter(cesta, cv2.VideoWriter_fourcc(*"MJPG"), 60, (160, 90))
+    x = 0
+    for i in range(20):
+        if i not in (5, 11, 17):
+            x += 4                                      # na kópii sa štvorec nepohne
+        obraz = np.full((90, 160, 3), 40, np.uint8)
+        cv2.rectangle(obraz, (x, 30), (x + 20, 50), (255, 255, 255), -1)
+        zapis.write(obraz)
+    zapis.release()
+    kopie, vsetkych = kostra.zopakovane_snimky(cesta)
+    assert vsetkych == 20
+    assert kopie == {5, 11, 17}
+    assert [cislo for cislo, _ in kostra.snimky_videa(cesta, kopie)] == list(range(17))
+
+
+def test_bezec_sa_nezameni():
+    """Dvaja bežci vedľa seba. Appka sleduje toho, ktorého vybrala, aj keď MediaPipe zmení ich poradie."""
+    import kostra
+
+    def postava(x, vyska=200):
+        body = [(x, 300.0)] * 33
+        body[11] = body[12] = (x, 300.0)                # ramená
+        body[23] = body[24] = (x, 400.0)                # bedrá
+        body[27] = body[28] = (x, 300.0 + vyska)        # členky
+        return body
+
+    postavy = []
+    for i in range(30):
+        a, b = postava(100 + 5 * i), postava(400 + 4 * i, 150)
+        postavy.append([a, b] if i % 2 else [b, a])     # MediaPipe ich vráti raz v jednom, raz v druhom poradí
+    vybrane = kostra.vyber_bezca(postavy)               # najväčšia postava je bežec a
+    assert all(kostra.stred_panvy(s)[0] == 100 + 5 * i for i, s in enumerate(vybrane))
+    vpravo = kostra.vyber_bezca(postavy, "vpravo")
+    assert all(kostra.stred_panvy(s)[0] == 400 + 4 * i for i, s in enumerate(vpravo))

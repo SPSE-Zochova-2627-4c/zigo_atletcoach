@@ -17,6 +17,70 @@ NOHY = {
 }
 
 
+# Body jednej nohy (koleno, členok, päta, špička). Pri zámene nôh sa vymenia celé tieto skupiny.
+BODY_NOHY = {"ľavá": [25, 27, 29, 31], "pravá": [26, 28, 30, 32]}
+
+
+def oprav_zamenu_noh(snimky):
+    """MediaPipe pri zábere z boku občas zamení ľavú a pravú nohu, na jednu snímku aj na dlhší úsek.
+
+    Nohy preto sledujeme zo snímky na snímku: z posledných dvoch snímok odhadneme, kde má byť každá noha
+    (poloha + rýchlosť), a ak sú body MediaPipe bližšie pri odhade s vymenenými nohami, vymeníme ich.
+    Nakoniec skontrolujeme, či názvy nôh súhlasia s MediaPipe na väčšine snímok, inak ich prehodíme všade.
+    Vráti nový zoznam snímok a počet snímok, kde sme nohy vymenili.
+    """
+    lava, prava = BODY_NOHY["ľavá"], BODY_NOHY["pravá"]
+
+    def vymen(body):
+        nove = list(body)
+        for a, b in zip(lava, prava):
+            nove[a], nove[b] = body[b], body[a]
+        return nove
+
+    def vzdialenost(body, odhad):
+        return sum(math.dist(body[i], odhad[i]) for i in lava + prava)
+
+    opravene, vymenene = [], []
+    predosle = []                                              # posledné dve opravené snímky (bez None)
+    for body in snimky:
+        if body is None:
+            opravene.append(None)
+            vymenene.append(False)
+            continue
+        if predosle:
+            if len(predosle) == 2:                             # odhad: poloha + posun z predošlej snímky
+                p1, p2 = predosle
+                odhad = {i: (2 * p2[i][0] - p1[i][0], 2 * p2[i][1] - p1[i][1]) for i in lava + prava}
+            else:
+                odhad = {i: predosle[-1][i] for i in lava + prava}
+            vymenit = vzdialenost(vymen(body), odhad) < vzdialenost(body, odhad)
+        else:
+            vymenit = False
+        nove = vymen(body) if vymenit else list(body)
+        opravene.append(nove)
+        vymenene.append(vymenit)
+        predosle = (predosle + [nove])[-2:]
+    if sum(vymenene) > sum(1 for s in snimky if s) / 2:        # väčšinu času mal MediaPipe nohy pomenované naopak
+        opravene = [vymen(s) if s else None for s in opravene]
+        vymenene = [not v if s else False for v, s in zip(vymenene, snimky)]
+    return opravene, sum(vymenene)
+
+
+def odstran_skoky(snimky, fps):
+    """Kĺzavý medián bodov nôh a panvy: krátky skok bodu (MediaPipe na pár snímok položí obe nohy
+    na jedno miesto) zmizne, plynulý pohyb ostane takmer bez zmeny. Okno je asi ±25 ms (pri 30 fps ±1 snímka)."""
+    okno = max(1, round(0.025 * fps))
+    body_nohy = [23, 24] + BODY_NOHY["ľavá"] + BODY_NOHY["pravá"]
+    nove = [list(s) if s else None for s in snimky]
+    for i in range(len(snimky)):
+        if not snimky[i]:
+            continue
+        susedia = [s for s in snimky[max(0, i - okno):i + okno + 1] if s]
+        for b in body_nohy:
+            nove[i][b] = (statistics.median(s[b][0] for s in susedia), statistics.median(s[b][1] for s in susedia))
+    return nove
+
+
 def stred(a, b):
     """Bod presne v strede medzi bodmi a a b."""
     return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
@@ -102,8 +166,26 @@ def najdi_kontakty(snimky, fps):
                 if najmenej <= i - zaciatok <= najviac:        # odraz = posledná snímka na zemi
                     kontakty.append({"noha": noha, "dopad": zaciatok, "odraz": i - 1})
                 zaciatok = None
+    kontakty = spoj_kusky(kontakty, fps)
     kontakty.sort(key=lambda k: k["dopad"])                    # zoraď podľa času dopadu
     return kontakty, smer, metoda
+
+
+def spoj_kusky(kontakty, fps):
+    """Spojí kontakty tej istej nohy, medzi ktorými je menej ako 100 ms.
+
+    Tá istá noha dopadne znova až po celom kroku druhej nohy (pri šprinte asi o 0,4 s), takže krátka
+    medzera znamená, že jeden kontakt sa rozpadol na kúsky (napríklad MediaPipe na chvíľu stratil nohu).
+    """
+    spojene = []
+    for k in sorted(kontakty, key=lambda k: (k["noha"], k["dopad"])):
+        posledny = spojene[-1] if spojene else None
+        if posledny and posledny["noha"] == k["noha"] and k["dopad"] - posledny["odraz"] <= 0.1 * fps:
+            posledny["odraz"] = k["odraz"]
+        else:
+            spojene.append(dict(k))
+    najviac = round(0.4 * fps)                                 # spojený kontakt nesmie byť dlhší ako 400 ms
+    return [k for k in spojene if k["odraz"] - k["dopad"] + 1 <= najviac]
 
 
 def uhol(a, b, c):
@@ -150,6 +232,8 @@ def priemer(kroky, kluc, miesta):
 
 def vypocitaj(snimky, fps, vyska_cm):
     """Celý výpočet: kontakty, kroky (kontakt, let, dĺžka, rýchlosť, uhly pri dopade) a priemery."""
+    snimky, _ = oprav_zamenu_noh(snimky)                       # najprv oprav zámenu ľavej a pravej nohy
+    snimky = odstran_skoky(snimky, fps)                        # a krátke skoky bodov
     kontakty, smer, metoda = najdi_kontakty(snimky, fps)
     mierka = metre_na_pixel(snimky, vyska_cm)
     kroky = []
