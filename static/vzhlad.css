@@ -143,6 +143,8 @@ a { text-underline-offset: 0.2em; }
 }
 .navbar-text { color: var(--ac-svetla-siva); }
 .domov .navbar {                            /* na domovskej stránke leží menu priamo na fotke */
+  --bs-navbar-color: var(--ac-svetla);      /* na fotke biele odkazy: sivé by na svetlom pozadí neboli čitateľné */
+  --bs-navbar-hover-color: var(--ac-signal);
   position: absolute;
   top: 0;
   left: 0;
@@ -555,7 +557,7 @@ td.cas { font-weight: 600; font-variant-numeric: tabular-nums; color: #FFFFFF; }
   inset: 0;
   z-index: 1;
   background: linear-gradient(0deg, var(--ac-noc) 0%, rgba(28, 44, 38, 0.8) 30%, rgba(28, 44, 38, 0) 62%),
-              linear-gradient(180deg, rgba(28, 44, 38, 0.6) 0%, rgba(28, 44, 38, 0) 20%);
+              linear-gradient(180deg, rgba(28, 44, 38, 0.9) 0%, rgba(28, 44, 38, 0) 30%);
 }
 .uvod-foto::after {                         /* mriežka cez fotku */
   content: "";
@@ -580,7 +582,7 @@ td.cas { font-weight: 600; font-variant-numeric: tabular-nums; color: #FFFFFF; }
   .uvod-foto::before {
     background: linear-gradient(0deg, var(--ac-noc) 0%, rgba(28, 44, 38, 0.75) 32%, rgba(28, 44, 38, 0) 62%),
                 linear-gradient(90deg, rgba(28, 44, 38, 0.75) 0%, rgba(28, 44, 38, 0.4) 35%, rgba(28, 44, 38, 0) 60%),
-                linear-gradient(180deg, rgba(28, 44, 38, 0.6) 0%, rgba(28, 44, 38, 0) 20%);
+                linear-gradient(180deg, rgba(28, 44, 38, 0.9) 0%, rgba(28, 44, 38, 0) 30%);
   }
   .uvod-text { max-width: 68rem; padding: 0 3rem 5rem 5vw; text-align: left; }
   .uvod-text .lead { margin: 1.5rem 0 2rem; }

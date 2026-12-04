@@ -129,4 +129,6 @@
   na testovacej snímke dve dvojice susedných prekážok
   označené jedným rámčekom, takže lepší model, ktorý ich našiel správne ako dve, test nesplnil. Prekážky som
   označil znova, každú zvlášť. Ultralytics uložil trénovanie do `runs/` namiesto `data/behy`, lebo relatívnu
-  cestu berie od svojho priečinka; teraz skript dáva celú cestu.
+  cestu berie od svojho priečinka; teraz skript dáva celú cestu. Sivé odkazy v menu na svetlej fotke úvodu
+  mali kontrast len 1,4 : 1 (pravidlá prístupnosti WCAG chcú pri texte aspoň 4,5 : 1); teraz sú biele a fotka
+  je hore tmavšia, kontrast je asi 5 : 1.
