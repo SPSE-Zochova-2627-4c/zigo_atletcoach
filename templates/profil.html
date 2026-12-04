@@ -7,6 +7,19 @@
     <tr><th>Registrácia</th><td>{{ ja.datum_registracie | datum }}</td></tr>
   </table>
 
+  <h2 class="h4 mt-4">Zmena hesla</h2>
+  <form method="post" action="{{ url_for('zmena_hesla') }}" class="col-md-6 col-lg-4">
+    <div class="mb-2">
+      <label class="form-label" for="stare">Súčasné heslo</label>
+      <input class="form-control" id="stare" name="stare" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="mb-2">
+      <label class="form-label" for="nove">Nové heslo (aspoň 6 znakov)</label>
+      <input class="form-control" id="nove" name="nove" type="password" autocomplete="new-password" minlength="6" required>
+    </div>
+    <button class="btn btn-outline-primary">Zmeniť heslo</button>
+  </form>
+
   {% if ja.rola == 'zverenec' %}
     <h2 class="h4 mt-4">Môj tréner</h2>
     {% if trener and trener.potvrdene %}

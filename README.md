@@ -1,5 +1,7 @@
 # AtletCoach
 
+[![Testy](https://github.com/SPSE-Zochova-2627-4c/zigo_atletcoach/actions/workflows/testy.yml/badge.svg)](https://github.com/SPSE-Zochova-2627-4c/zigo_atletcoach/actions/workflows/testy.yml)
+
 Webová aplikácia pre trénera a jeho bežcov.
 
 Maturitný projekt, SPŠE Zochova 9, Bratislava, 2026/2027, Tomáš Žigo
@@ -30,7 +32,7 @@ Predchádzajúca verzia projektu je vo vetve `stara-verzia`.
 | 4 | Natrénované modely (kontakt so zemou, prekážky), medzičasy a kroky medzi prekážkami | #11 | november – február | model kontaktu, medzičasy a prvá verzia detektora prekážok hotové |
 | 5 | Plán tréningov v kalendári, zápis tréningov, grafy | #15, #16 | november | hotovo |
 | 6 | Stopky s virtuálnou fotobunkou, import z World Athletics | #12, #14 | december | hotovo |
-| 7 | Automatické testy na GitHube, nasadenie s HTTPS, zálohy | #18, #1, #2 | apríl | |
+| 7 | Automatické testy na GitHube, nasadenie s HTTPS, zálohy, zmena hesla | #18, #1, #2 | december | hotovo, chýba len server s doménou |
 | 8 | Skúška s trénerom a na pretekoch, dokumentácia, prezentácia | #6, #4, #7, #5 | apríl – máj | |
 
 Prepojenie so Stravou (#17) nie je v zadaní, pribudne len ak ostane čas.
@@ -166,6 +168,10 @@ profil uložiť v prehliadači ako súbor HTML a nahrať ho.
 | `world_athletics.py` | import z World Athletics: stiahne profil, prečíta údaje zo stránky a prevedie disciplíny a časy |
 | `static/stopky.js` | živé stopky v prehliadači (JavaScript): kamera, fotobunka, štart zvukom, cieľová fotografia |
 | `testovacie_data/` | údaje z profilu na World Athletics na testy importu |
+| `zalohuj.py` | záloha databázy a nahratých súborov, obnova zo zálohy |
+| `wsgi.py` | spustenie na serveri cez gunicorn za reverznou proxy (ProxyFix) |
+| `Dockerfile`, `docker-compose.yml`, `nasadenie/Caddyfile` | nasadenie na server: kontajner s appkou a Caddy s HTTPS |
+| `.github/workflows/testy.yml` | automatické testy na GitHube (GitHub Actions) |
 | `schema.sql` | návrh databázy (tabuľky) |
 | `templates/` | HTML šablóny (Jinja), `base.html` je spoločný rám s menu |
 | `static/` | Bootstrap 5.3: štýly a skript pre menu na mobile, `stopky.js` |
@@ -389,14 +395,78 @@ a PyTorch pre model YOLO majú spolu niekoľko stoviek MB).
 
 ## 4. Nasadenie
 
-Pribudne vo fáze 7.
+### Na serveri s HTTPS
+
+Na serveri bežia dva programy v kontajneroch Docker (`docker-compose.yml`):
+
+- **app**: AtletCoach v serveri **gunicorn** (`wsgi.py`), nie vo vývojovom serveri Flasku. Obraz postaví
+  `Dockerfile`: Python 3.13, knižnice z `requirements.txt` a PyTorch len pre procesor.
+- **caddy**: reverzná proxy. Prijíma požiadavky z internetu na portoch 80 a 443, sama si vybaví certifikát
+  Let's Encrypt pre doménu a požiadavky pošle appke. Prehliadač tak komunikuje cez **HTTPS** (šifrovane), čo
+  potrebuje aj kamera pre stopky na mobile. Nastavenie je v `nasadenie/Caddyfile`.
+
+Postup (server s Linuxom a Dockerom, doména nasmerovaná na jeho IP adresu):
+
+    git clone https://github.com/SPSE-Zochova-2627-4c/zigo_atletcoach.git
+    cd zigo_atletcoach
+    cp .env.priklad .env              # doplň DOMENA a SECRET_KEY
+    docker compose up -d --build      # appka beží na https://DOMENA
+
+- `SECRET_KEY` je náhodný kľúč, ktorým sa podpisuje cookie s prihlásením. Bez neho sa server nespustí, lebo
+  predvolený kľúč je verejne na GitHube a dalo by sa s ním sfalšovať prihlásenie.
+- Databáza a nahraté súbory sú v priečinku `data/` na serveri (v kontajneri `/app/data`, premenné `ATLETCOACH_DB`
+  a `ATLETCOACH_DATA`), takže prežijú novú verziu appky. Nová verzia: `git pull` a `docker compose up -d --build`.
+- `wsgi.py` pridá `ProxyFix`: appka za proxy vidí, že pôvodná požiadavka prišla cez https. Cookie s prihlásením sa
+  vtedy posiela len cez šifrované spojenie (`HTTPS=1` v `Dockerfile`).
+- Analýza videa beží na procesore a pri spomalenom videe trvá desiatky sekúnd. Server by mal mať aspoň 2 jadrá
+  a 4 GB RAM (MediaPipe, OpenCV a PyTorch).
+
+### Zálohy
+
+`zalohuj.py` vytvorí zip s databázou a priečinkom `data/` (videá, obrázky dopadov, body kostry) a nechá
+posledných 14 záloh. Databázu kopíruje cez zálohovanie priamo v SQLite, takže kópia je správna, aj keď appka
+práve zapisuje.
+
+    python zalohuj.py                  # celá záloha do zalohy/atletcoach_DÁTUM_ČAS.zip
+    python zalohuj.py --bez-videi      # bez videí (menší súbor)
+    python zalohuj.py --obnov zalohy/atletcoach_2026-12-04_030000.zip
+
+Obnova najprv zálohuje súčasný stav do `zalohy/pred_obnovou`. Na serveri zálohu každú noc o 3:00 spustí cron
+(`crontab -e`):
+
+    0 3 * * * cd /cesta/k/zigo_atletcoach && docker compose exec -T app python zalohuj.py
+
+Zálohy treba občas skopírovať aj mimo servera (ak by sa pokazil disk servera). Administrátor si navyše môže
+stiahnuť kópiu databázy na stránke Používatelia (tlačidlo Stiahnuť zálohu databázy).
+
+### Automatické testy na GitHube
+
+Pri každom pushe spustí GitHub Actions všetky testy na čistom počítači s Linuxom (`.github/workflows/testy.yml`).
+Výsledok je v záložke Actions na GitHube a v odznaku Testy na začiatku tohto README (zelený = testy prešli).
+
+### Rýchla skúška na mobile cez HTTPS (bez servera)
+
+Kamera v prehliadači mobilu potrebuje HTTPS. Na skúšku sa dá appka na Macu dočasne sprístupniť cez bezplatný
+tunel Cloudflare (adresa `https://…trycloudflare.com` platí, kým beží príkaz; netreba účet):
+
+    brew install cloudflared                                     # raz
+    export SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+    python -m gunicorn --bind 127.0.0.1:5001 wsgi:app            # appka bez ladiaceho režimu
+    cloudflared tunnel --url http://127.0.0.1:5001               # v druhom okne terminálu, vypíše adresu
+
+Kým tunel beží, appka je dostupná z internetu, preto ho po skúške zastav (Ctrl+C).
 
 ## 5. Bezpečnosť a známe obmedzenia
 
 - Heslá sú uložené len ako hash, hodnoty idú do SQL cez `?` a každá stránka kontroluje rolu na serveri.
 - Tréner vidí výsledky zverenca až po jeho súhlase. Zverenec nevidí výsledky iných zverencov.
-- Zatiaľ chýba zmena hesla, ochrana formulárov pred CSRF a obmedzenie počtu pokusov o prihlásenie (fáza 7).
-- Na serveri treba nastaviť vlastný tajný kľúč v premennej prostredia `SECRET_KEY`.
+- Heslo si každý zmení v Profile (treba zadať aj súčasné heslo).
+- Po 5 zlých heslách za 10 minút sa na dané meno 10 minút nedá prihlásiť, aby sa heslo nedalo uhádnuť skúšaním.
+  Pokusy si appka pamätá v pamäti, po reštarte sa vymažú.
+- **CSRF** (stránka útočníka odošle formulár do našej appky v mene prihláseného používateľa): cookie s prihlásením
+  má nastavené `SameSite=Lax`, takže ju prehliadač s formulárom z cudzej stránky nepošle. Všetky zmeny idú cez
+  POST, aj odhlásenie. Ochrana tokenom vo formulároch (napríklad Flask-WTF) by bola ďalší krok.
+- Na serveri sa bez vlastného tajného kľúča `SECRET_KEY` appka nespustí a cookie ide len cez HTTPS.
 - Obrázky dopadov sa posielajú len cez stránku, ktorá kontroluje prístup, nie ako verejné súbory.
 - Analýza beží priamo počas odoslania formulára, takže stránka sa načítava, kým analýza neskončí (pri spomalenom
   videe desiatky sekúnd).
@@ -409,7 +479,7 @@ Pribudne vo fáze 7.
   v kóde pripravené (`vyber_bezca`), vo formulári zatiaľ nie: pri hľadaní viacerých postáv MediaPipe nesleduje
   bežca plynulo a chyba dopadu a odrazu stúpne z 19 na 47 ms.
 - Kamera v prehliadači funguje len na zabezpečenej stránke (https://) alebo na tom istom počítači (localhost),
-  na mobile teda až po nasadení s HTTPS (fáza 7). Živé stopky merajú s presnosťou asi ± jedna snímka kamery
+  na mobile teda po nasadení s HTTPS alebo cez tunel (kapitola 4). Živé stopky merajú s presnosťou asi ± jedna snímka kamery
   (pri 30 fps ± 0,03 s). Pri štarte tlačidlom alebo zvukom sa pridá oneskorenie kamery a mikrofónu, najpresnejší je
   štart čiarou.
 - Import z World Athletics číta údaje vložené v stránke profilu. Keď World Athletics stránku zmení alebo appke
@@ -423,8 +493,8 @@ Pribudne vo fáze 7.
 
     pytest
 
-V súboroch `test_app.py`, `test_kroky.py`, `test_prekazky.py`, `test_stopky.py` a `test_world_athletics.py`
-je 60 testov:
+V súboroch `test_app.py`, `test_kroky.py`, `test_prekazky.py`, `test_stopky.py`, `test_world_athletics.py`
+a `test_zalohy.py` je 68 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -454,6 +524,11 @@ je 60 testov:
   Athletics prečíta číslo atléta z adresy, časy a dátumy, na vzorke aj na skutočnom profile nájde osobné rekordy
   a výsledky roka, vynechá štafety, nelegálny vietor, DNF a medzičasy, náhľad nič neukladá, ten istý výsledok
   sa nepridá dvakrát, cudzí zverenec je zakázaný a pri zmenenej stránke appka ohlási chybu.
+- **Fáza 7:** zmena hesla (zlé súčasné heslo, krátke nové heslo, po zmene funguje len nové), po 5 zlých heslách sa
+  prihlásenie zablokuje, cookie má `SameSite=Lax`, odhlásenie len cez POST, administrátor stiahne platnú kópiu
+  databázy a iný používateľ nie, server sa bez `SECRET_KEY` nespustí a za proxy používa ProxyFix; záloha obsahuje
+  databázu aj súbory (aj bez videí), obnova vráti zmazaných používateľov aj videá, ostane 14 najnovších záloh
+  a kópia databázy prejde kontrolou SQLite.
 
 Každý test má vlastnú prázdnu databázu.
 
@@ -470,5 +545,6 @@ Každý test má vlastnú prázdnu databázu.
 | Grafy a kalendár | matplotlib 3.11 (obrázok PNG kreslený na serveri), modul `calendar` z Pythonu |
 | JavaScript v prehliadači | živé stopky: kamera a mikrofón (`getUserMedia`), `canvas`, `requestVideoFrameCallback`, Web Audio API |
 | Import z World Athletics | `urllib` a `json` z Pythonu, údaje z HTML stránky profilu (Next.js `__NEXT_DATA__`) |
-| Testy | pytest |
+| Testy | pytest, GitHub Actions (pri každom pushe) |
+| Nasadenie | gunicorn, Docker a Docker Compose, Caddy (HTTPS s certifikátom Let's Encrypt) |
 | Nástroje | Git a GitHub, VS Code |

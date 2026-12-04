@@ -1,0 +1,8 @@
+# Caddy: HTTPS pre doménu z premennej DOMENA (certifikát Let's Encrypt si vybaví a obnovuje sám)
+# a všetky požiadavky pošle appke (kontajner app, port 8000).
+{$DOMENA} {
+	request_body {
+		max_size 500MB
+	}
+	reverse_proxy app:8000
+}

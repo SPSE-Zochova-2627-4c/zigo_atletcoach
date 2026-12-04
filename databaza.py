@@ -1,7 +1,8 @@
 # Práca s databázou. Celá databáza je jeden súbor atletcoach.db v priečinku projektu.
+import os
 import sqlite3
 
-SUBOR = "atletcoach.db"
+SUBOR = os.environ.get("ATLETCOACH_DB", "atletcoach.db")   # na serveri sa dá nastaviť iná cesta (premenná prostredia)
 
 
 def sql(prikaz, parametre=()):

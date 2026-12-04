@@ -2,13 +2,15 @@
 import base64
 import calendar
 import io
+import tempfile
 import json
 import os
+import time
 import uuid
 from datetime import date, timedelta
 
-from flask import (Flask, Response, abort, flash, redirect, render_template, request, send_from_directory, session,
-                   url_for)
+from flask import (Flask, Response, abort, flash, redirect, render_template, request, send_file, send_from_directory,
+                   session, url_for)
 from matplotlib.dates import num2date
 from matplotlib.figure import Figure
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -19,15 +21,19 @@ from kostra import analyzuj_video
 from prekazky import DISCIPLINY_PREKAZKY
 from stopky import cas_useku, zmeraj_video
 from technika import ohodnot
+from zalohuj import kopia_databazy
 from world_athletics import ChybaWA, cislo_atleta, udaje_atleta, udaje_zo_stranky, vysledky
 
-VIDEA = os.path.join("data", "videa")              # sem sa ukladajú nahraté videá
-ANALYZY = os.path.join("data", "analyzy")          # obrázky dopadov a body kostry z každej analýzy
+DATA = os.environ.get("ATLETCOACH_DATA", "data")  # priečinok s nahratými súbormi (na serveri sa dá zmeniť)
+VIDEA = os.path.join(DATA, "videa")                # sem sa ukladajú nahraté videá
+ANALYZY = os.path.join(DATA, "analyzy")            # obrázky dopadov a body kostry z každej analýzy
 PRIPONY = (".mp4", ".mov", ".m4v", ".avi", ".webm", ".mkv", ".ogv", ".mpg")
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "len-na-skusanie")  # kľúč, ktorým sa podpisuje cookie s prihlásením
 app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024               # video môže mať najviac 500 MB
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"     # cookie s prihlásením prehliadač nepošle s formulárom z cudzej stránky
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("HTTPS") == "1"   # na serveri s HTTPS len cez šifrované spojenie
 app.jinja_env.filters["cas"] = sekundy_na_cas                       # v šablóne: {{ 112.3 | cas }} ukáže 1:52.30
 app.jinja_env.filters["datum"] = datum_sk                          # v šablóne: {{ "2026-06-14" | datum }} ukáže 14. 6. 2026
 
@@ -104,19 +110,36 @@ def registracia():
     return render_template("registracia.html")
 
 
+ZLE_POKUSY = {}           # meno → časy zlých pokusov o prihlásenie (v pamäti, pri reštarte sa vymažú)
+NAJVIAC_POKUSOV = 5       # po 5 zlých heslách za 10 minút sa na 10 minút nedá prihlásiť
+
+
+def prilis_vela_pokusov(meno):
+    """Bolo pri tomto mene za posledných 10 minút aspoň 5 zlých hesiel? Chráni pred skúšaním hesiel."""
+    teraz = time.time()
+    ZLE_POKUSY[meno] = [cas for cas in ZLE_POKUSY.get(meno, []) if teraz - cas < 600]   # staršie zabudni
+    return len(ZLE_POKUSY[meno]) >= NAJVIAC_POKUSOV
+
+
 @app.route("/prihlasenie", methods=["GET", "POST"])
 def prihlasenie():
     if request.method == "POST":
-        riadky = sql("SELECT * FROM pouzivatel WHERE meno = ?", (request.form["meno"].strip(),))
+        meno = request.form["meno"].strip()
+        if prilis_vela_pokusov(meno):
+            flash("Príliš veľa zlých pokusov. Skús to znova o 10 minút.")
+            return render_template("prihlasenie.html")
+        riadky = sql("SELECT * FROM pouzivatel WHERE meno = ?", (meno,))
         if riadky and check_password_hash(riadky[0]["heslo_hash"], request.form["heslo"]):
+            ZLE_POKUSY.pop(meno, None)
             session["pouzivatel_id"] = riadky[0]["id"]  # appka si zapamätá, kto je prihlásený
             flash("Si prihlásený.")
             return redirect(url_for("domov"))
+        ZLE_POKUSY.setdefault(meno, []).append(time.time())
         flash("Zlé meno alebo heslo.")
     return render_template("prihlasenie.html")
 
 
-@app.route("/odhlasenie")
+@app.route("/odhlasenie", methods=["POST"])       # len POST: odkaz z cudzej stránky nikoho neodhlási
 def odhlasenie():
     session.clear()                              # zabudni, kto bol prihlásený
     flash("Si odhlásený.")
@@ -139,6 +162,20 @@ def profil():
         if riadky:
             trener = riadky[0]
     return render_template("profil.html", trener=trener)
+
+
+@app.route("/profil/heslo", methods=["POST"])
+def zmena_hesla():
+    ja = len_pre("zverenec", "trener", "admin")
+    nove = request.form["nove"]
+    if not check_password_hash(ja["heslo_hash"], request.form["stare"]):
+        flash("Súčasné heslo nie je správne.")
+    elif len(nove) < 6:
+        flash("Nové heslo musí mať aspoň 6 znakov.")
+    else:
+        sql("UPDATE pouzivatel SET heslo_hash = ? WHERE id = ?", (generate_password_hash(nove), ja["id"]))
+        flash("Heslo je zmenené.")
+    return redirect(url_for("profil"))
 
 
 @app.route("/prijat-trenera", methods=["POST"])
@@ -673,6 +710,19 @@ def admin():
     return render_template("admin.html", pouzivatelia=pouzivatelia)
 
 
+@app.route("/admin/zaloha")
+def zaloha():
+    """Administrátor si stiahne kópiu databázy (videá zálohuje na serveri skript zalohuj.py)."""
+    len_pre("admin")
+    with tempfile.TemporaryDirectory() as priecinok:     # dočasný priečinok, po stiahnutí sa zmaže
+        cesta = os.path.join(priecinok, "kopia.db")
+        kopia_databazy(cesta)
+        with open(cesta, "rb") as subor:
+            obsah = subor.read()
+    return send_file(io.BytesIO(obsah), as_attachment=True, mimetype="application/vnd.sqlite3",
+                     download_name=f"atletcoach_{date.today().isoformat()}.db")
+
+
 @app.errorhandler(403)
 def zakazane(chyba):
     return render_template("403.html"), 403
@@ -690,4 +740,4 @@ def prilis_velke(chyba):
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5001)
+    app.run(debug=True, port=5001)       # vývojový server len na tomto počítači; na serveri sa spúšťa wsgi.py

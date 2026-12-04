@@ -36,7 +36,11 @@
         <ul class="navbar-nav">
           {% if ja %}
             <li class="nav-item"><span class="navbar-text d-block me-3">{{ ja.meno }} ({{ roly[ja.rola] }})</span></li>
-            <li class="nav-item"><a class="nav-link" href="{{ url_for('odhlasenie') }}">Odhlásiť sa</a></li>
+            <li class="nav-item">
+              <form method="post" action="{{ url_for('odhlasenie') }}">
+                <button class="nav-link btn btn-link text-decoration-none border-0">Odhlásiť sa</button>
+              </form>
+            </li>
           {% else %}
             <li class="nav-item"><a class="nav-link" href="{{ url_for('prihlasenie') }}">Prihlásiť sa</a></li>
             <li class="nav-item"><a class="nav-link" href="{{ url_for('registracia') }}">Registrácia</a></li>

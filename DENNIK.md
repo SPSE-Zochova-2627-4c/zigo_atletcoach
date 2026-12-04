@@ -97,3 +97,15 @@
   a mraky sa posunuli. Pozadie preto počítam z okolitých 2 sekúnd (nie z celého videa) a prechod platí, len keď sa
   čiara do 2 sekúnd znova uvoľní. World Athletics niekedy stránku nedá stiahnuť (chyba 403), preto sa dá profil
   uložiť v prehliadači a nahrať ako súbor.
+
+## 4. 12. 2026 – Fáza 7: testy na GitHube, nasadenie s HTTPS, zálohy, bezpečnosť (#18, #1, #2)
+- Čo som robil: GitHub Actions spustí pri každom pushe všetky testy (`.github/workflows/testy.yml`). Na nasadenie
+  je `wsgi.py` (gunicorn za proxy), `Dockerfile` a `docker-compose.yml` s Caddy, ktorý sám vybaví certifikát
+  a zapne HTTPS. Cesty k databáze a súborom sa dajú nastaviť premennými prostredia. `zalohuj.py` zálohuje databázu
+  a videá do zipu (necháva 14 záloh) a vie ich obnoviť; administrátor si stiahne kópiu databázy. Pribudla zmena
+  hesla, blokovanie po 5 zlých heslách, cookie `SameSite=Lax` a odhlásenie cez POST. 8 nových testov, spolu 68.
+- Čo som sa naučil: HTTPS nerieši appka, ale reverzná proxy pred ňou (Caddy). Databázu SQLite netreba zálohovať
+  obyčajným kopírovaním súboru, ale cez `backup()`, inak by kópia mohla zachytiť rozpísaný zápis.
+- Čo nefungovalo a ako som to vyriešil: predvolený tajný kľúč je verejne na GitHube, takže s ním by sa dalo
+  sfalšovať prihlásenie. Server (`wsgi.py`) sa preto bez vlastného `SECRET_KEY` nespustí. Skutočný server
+  s doménou zatiaľ nemám, appka je pripravená; na skúšku na mobile stačí tunel Cloudflare.

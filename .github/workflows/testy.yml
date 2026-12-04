@@ -1,0 +1,23 @@
+# GitHub Actions: pri každom pushe a pull requeste spustí všetky testy na čistom počítači s Linuxom.
+name: Testy
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4                 # stiahne kód z repozitára
+      - uses: actions/setup-python@v5             # nainštaluje Python
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Knižnice
+        run: |
+          sudo apt-get update && sudo apt-get install -y libgl1
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Testy
+        run: pytest -q

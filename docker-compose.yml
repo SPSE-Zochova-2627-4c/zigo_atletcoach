@@ -1,0 +1,26 @@
+# Appka a Caddy (HTTPS) na jednom serveri. Spustenie: docker compose up -d --build
+# Hodnoty DOMENA a SECRET_KEY sú v súbore .env (vzor je .env.priklad).
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SECRET_KEY=${SECRET_KEY:?Nastav SECRET_KEY v súbore .env}
+    volumes:
+      - ./data:/app/data          # databáza a nahraté súbory
+      - ./zalohy:/app/zalohy      # nočné zálohy (zalohuj.py)
+
+  caddy:                          # reverzná proxy: sama si vybaví certifikát Let's Encrypt a zapne HTTPS
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMENA=${DOMENA:?Nastav DOMENA v súbore .env}
+    volumes:
+      - ./nasadenie/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data          # certifikáty
+
+volumes:
+  caddy_data:

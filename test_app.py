@@ -3,6 +3,7 @@ import io
 
 import pytest
 
+import app as appka
 import databaza
 from app import app
 from casy import cas_na_sekundy, datum_sk, sekundy_na_cas
@@ -13,6 +14,7 @@ def klient(tmp_path):
     """Pred každým testom: prázdna databáza v dočasnom priečinku a „prehliadač“ na skúšanie stránok."""
     databaza.SUBOR = str(tmp_path / "test.db")   # testy nesiahnu na skutočnú databázu
     databaza.vytvor_tabulky()
+    appka.ZLE_POKUSY.clear()                     # zlé pokusy o prihlásenie z iného testu sa nepočítajú
     return app.test_client()
 
 
@@ -399,3 +401,72 @@ def test_import_wa_z_ulozenej_stranky(klient):
     assert f'action="/zverenec/{jano_id()}/world-athletics"' in nahlad     # výber sa uloží cez bežný import
     zly = (io.BytesIO("<html>iná stránka</html>".encode()), "nieco.html")
     assert "nie sú údaje" in klient.post(f"/zverenec/{jano_id()}/world-athletics/subor", data={"stranka": zly}).text
+
+
+# ---------- Fáza 7: bezpečnosť, zálohy a nasadenie ----------
+
+def test_zmena_hesla(klient):
+    registruj(klient, "tomas")
+    prihlas(klient, "tomas")
+    assert "nie je správne" in klient.post("/profil/heslo", data={"stare": "zle", "nove": "noveheslo"},
+                                           follow_redirects=True).text
+    assert "aspoň 6" in klient.post("/profil/heslo", data={"stare": "tajne123", "nove": "kra"},
+                                    follow_redirects=True).text
+    klient.post("/profil/heslo", data={"stare": "tajne123", "nove": "noveheslo"})
+    klient.post("/odhlasenie")
+    odpoved = prihlas(klient, "tomas")                                        # staré heslo už nefunguje
+    assert odpoved.status_code == 200 and "Zlé meno alebo heslo" in odpoved.text
+    assert prihlas(klient, "tomas", heslo="noveheslo").status_code == 302    # nové heslo funguje
+
+
+def test_po_5_zlych_heslach_sa_prihlasenie_zablokuje(klient):
+    registruj(klient, "tomas")
+    for _ in range(5):
+        prihlas(klient, "tomas", heslo="zleheslo")
+    odpoved = prihlas(klient, "tomas")                   # aj so správnym heslom
+    assert odpoved.status_code == 200 and "Príliš veľa" in odpoved.text
+    appka.ZLE_POKUSY.clear()                             # o 10 minút (tu hneď) to zase ide
+    assert prihlas(klient, "tomas").status_code == 302
+
+
+def test_odhlasenie_len_cez_post_a_bezpecna_cookie(klient):
+    registruj(klient, "tomas")
+    odpoved = prihlas(klient, "tomas")
+    assert "SameSite=Lax" in odpoved.headers["Set-Cookie"]   # cookie s prihlásením nejde s cudzím formulárom
+    assert klient.get("/odhlasenie").status_code == 405       # odkaz (GET) nikoho neodhlási
+    klient.post("/odhlasenie")
+    assert klient.get("/profil").status_code == 302           # po odhlásení presmeruje na prihlásenie
+
+
+def test_admin_stiahne_zalohu_databazy(klient):
+    import sqlite3
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    assert klient.get("/admin/zaloha").status_code == 403
+    prihlas(klient, "tomas")
+    odpoved = klient.get("/admin/zaloha")
+    assert odpoved.headers["Content-Disposition"].startswith("attachment; filename=atletcoach_")
+    subor = databaza.SUBOR + ".stiahnuta"
+    with open(subor, "wb") as f:
+        f.write(odpoved.data)
+    spojenie = sqlite3.connect(subor)
+    mena = [r[0] for r in spojenie.execute("SELECT meno FROM pouzivatel ORDER BY id")]
+    spojenie.close()
+    assert mena == ["tomas", "jano"]
+
+
+def test_wsgi_pre_server_za_proxy(monkeypatch):
+    import sys
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):     # bez vlastného kľúča sa server nespustí
+        import wsgi
+    sys.modules.pop("wsgi", None)
+    monkeypatch.setattr(app, "secret_key", "nahodny-kluc-pre-test")
+    povodna = app.wsgi_app
+    try:
+        import wsgi
+        assert isinstance(wsgi.app.wsgi_app, ProxyFix)
+    finally:
+        app.wsgi_app = povodna                                   # ostatné testy bez ProxyFix
+        sys.modules.pop("wsgi", None)
