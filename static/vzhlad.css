@@ -158,10 +158,12 @@ main { padding: 0 0.75rem 0.75rem; }
   margin-bottom: 1.25rem;
 }
 .panel-hlava h2 { margin: 0; font-size: 1.6rem; font-weight: 300; }
-.mriezka-2 { display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
+/* minmax(0, 1fr): stĺpec sa nenatiahne podľa širokej tabuľky – tá sa posúva vo svojom .table-responsive
+   (bez toho bola stránka zverenca na mobile širšia ako displej) */
+.mriezka-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
 .mriezka-2:last-child { margin-bottom: 0; }
 @media (min-width: 992px) {
-  .mriezka-2 { grid-template-columns: 1fr 1fr; }
+  .mriezka-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .mriezka-2 > .panel { margin-bottom: 0; }
 .stitok {                                   /* malý štítok, napríklad „osobný rekord 47.40“ */
@@ -396,6 +398,9 @@ h1 em, h2 em, .velky-nadpis em {
 .table > tbody > tr:last-child > * { border-bottom: 0; }
 .table > tbody > tr:hover > * { background-color: rgba(18, 33, 59, 0.035); }
 td.cas { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* názov pretekov: na mobile sa nezalomí po jednom slove, tabuľka sa radšej posunie do strany
+   (bunka td minimálnu šírku neberie, preto je text v div-e) */
+.preteky { min-width: 13rem; }
 .table-primary {                            /* dnešný deň v kalendári */
   --bs-table-bg: #FFE2D7;
   --bs-table-color: var(--ac-atrament);

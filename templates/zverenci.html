@@ -45,17 +45,19 @@
                 {% elif z.potvrdene == 0 %}čaká na potvrdenie
                 {% else %}bez trénera{% endif %}
               </td>
-              <td class="text-end text-nowrap">
-                {% if z.potvrdene == 1 or ja.rola == 'admin' %}
-                  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('kalendar', zverenec_id=z.id) }}">Kalendár</a>
-                {% endif %}
-                {% if z.potvrdene is not none %}
-                  <form method="post" action="{{ url_for('odpojit', zverenec_id=z.id) }}" class="d-inline">
-                    <button class="btn btn-sm btn-outline-danger">
-                      {% if z.potvrdene == 1 %}Odpojiť{% else %}Zrušiť žiadosť{% endif %}
-                    </button>
-                  </form>
-                {% endif %}
+              <td>
+                <div class="d-flex flex-wrap justify-content-end gap-1">  {# na mobile tlačidlá pod sebou #}
+                  {% if z.potvrdene == 1 or ja.rola == 'admin' %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('kalendar', zverenec_id=z.id) }}">Kalendár</a>
+                  {% endif %}
+                  {% if z.potvrdene is not none %}
+                    <form method="post" action="{{ url_for('odpojit', zverenec_id=z.id) }}">
+                      <button class="btn btn-sm btn-outline-danger">
+                        {% if z.potvrdene == 1 %}Odpojiť{% else %}Zrušiť žiadosť{% endif %}
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
               </td>
             </tr>
           {% endfor %}
