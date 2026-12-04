@@ -131,4 +131,6 @@
   označil znova, každú zvlášť. Ultralytics uložil trénovanie do `runs/` namiesto `data/behy`, lebo relatívnu
   cestu berie od svojho priečinka; teraz skript dáva celú cestu. Sivé odkazy v menu na svetlej fotke úvodu
   mali kontrast len 1,4 : 1 (pravidlá prístupnosti WCAG chcú pri texte aspoň 4,5 : 1); teraz sú biele a fotka
-  je hore tmavšia, kontrast je asi 5 : 1.
+  je hore tmavšia, kontrast je asi 5 : 1. Potom som kontrast skontroloval na všetkých stránkach nástrojom
+  axe-core (počítač aj mobil) a opravil ešte vyblednuté slová na úvode, dni iného mesiaca v kalendári a farby
+  zelených a červených štítkov – teraz nehlási žiadny problém.

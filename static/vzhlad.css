@@ -96,7 +96,7 @@
   --bs-secondary-color-rgb: 174, 187, 179;
   --bs-secondary-bg: var(--ac-panel);
   --bs-secondary-bg-rgb: 34, 54, 46;
-  --bs-tertiary-color: rgba(174, 187, 179, 0.6);
+  --bs-tertiary-color: rgba(174, 187, 179, 0.8);     /* aj tlmený text má kontrast aspoň 4,5 : 1 */
   --bs-tertiary-color-rgb: 174, 187, 179;
   --bs-tertiary-bg: var(--ac-dlazdica);
   --bs-tertiary-bg-rgb: 43, 67, 55;
@@ -648,7 +648,7 @@ td.cas { font-weight: 600; font-variant-numeric: tabular-nums; color: #FFFFFF; }
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-decoration: none;
-  color: rgba(28, 44, 38, 0.28);
+  color: rgba(28, 44, 38, 0.6);             /* vyblednuté, ale čitateľné: kontrast 3,6 : 1 (veľké písmo stačí 3 : 1) */
   transition: color 0.2s;
 }
 .slova a:first-child,
@@ -674,8 +674,8 @@ td.cas { font-weight: 600; font-variant-numeric: tabular-nums; color: #FFFFFF; }
 
 /* štítky (badge): oblé, význam ostáva (zelená = v poriadku, zlatá = pozor, koralová = nesplnený) */
 .badge { font-weight: 500; border-radius: 9999px; padding: 0.4em 0.75em; letter-spacing: 0.02em; }
-.text-bg-success, .badge.bg-success { background-color: #3E8E63 !important; color: #FFFFFF !important; }
+.text-bg-success, .badge.bg-success { background-color: #39825B !important; color: #FFFFFF !important; }
 .text-bg-warning, .badge.bg-warning { background-color: var(--ac-zlata) !important; color: var(--ac-noc) !important; }
-.text-bg-danger, .badge.bg-danger { background-color: #D9573F !important; color: #FFFFFF !important; }
+.text-bg-danger, .badge.bg-danger { background-color: #D04329 !important; color: #FFFFFF !important; }
 .text-bg-secondary, .badge.bg-secondary { background-color: rgba(245, 245, 241, 0.16) !important; color: var(--ac-svetla) !important; }
 img.rounded, .img-thumbnail { border-radius: 0 !important; }
