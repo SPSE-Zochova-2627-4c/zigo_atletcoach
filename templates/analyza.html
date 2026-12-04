@@ -2,7 +2,8 @@
 {% block obsah %}
   <h1>Analýza behu: {{ zverenec.meno }}</h1>
   <p class="text-body-secondary">{{ analyza.nazov }}, {{ analyza.datum | datum }}, {{ v.fps }} fps,
-    {{ v.kroky | length }} dopadov. Dopady a odrazy určil
+    {% set n = v.kroky | length %}{{ n }} {% if n == 1 %}dopad{% elif 2 <= n <= 4 %}dopady{% else %}dopadov{% endif %}.
+    Dopady a odrazy určil
     {% if v.metoda == 'model' %}natrénovaný model (Random Forest){% else %}jednoduché pravidlo{% endif %}.</p>
 
   {% if v.prekazky %}

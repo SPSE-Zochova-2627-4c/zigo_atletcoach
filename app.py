@@ -408,6 +408,10 @@ def graf(zverenec_id):
     osi = obrazok.subplots()                                # do osí sa kreslí
     osi.plot(datumy, casy, marker="o", color="#0d6efd")
     osi.axhline(min(casy), linestyle="--", color="#198754", label=f"osobný rekord {sekundy_na_cas(min(casy))}")
+    if max(casy) - min(casy) < 0.2:                         # časy skoro rovnaké: os aspoň ±0,1 s, inak by sa
+        osi.set_ylim(min(casy) - 0.1, max(casy) + 0.1)      # popisy opakovali (7.22, 7.22, 7.22…)
+    if min(datumy) == max(datumy):                          # všetky výsledky v jeden deň: ukáž týždeň okolo
+        osi.set_xlim(min(datumy) - timedelta(days=3), max(datumy) + timedelta(days=3))
     osi.invert_yaxis()                                      # rýchlejší čas je hore
     osi.yaxis.set_major_formatter(lambda sekundy, poradie: sekundy_na_cas(sekundy))   # 112.3 → 1:52.30
     osi.xaxis.set_major_formatter(lambda x, poradie: datum_sk(num2date(x).date().isoformat()))   # 14. 6. 2026

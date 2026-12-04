@@ -494,7 +494,7 @@ Kým tunel beží, appka je dostupná z internetu, preto ho po skúške zastav (
     pytest
 
 V súboroch `test_app.py`, `test_kroky.py`, `test_prekazky.py`, `test_stopky.py`, `test_world_athletics.py`
-a `test_zalohy.py` je 68 testov:
+a `test_zalohy.py` je 69 testov:
 
 - **Fáza 1:** domovská stránka, prvý používateľ je administrátor, zverenec a tréner nevidia stránky pre iné roly,
   neprihláseného presmeruje na prihlásenie, zlé heslo, heslo sa neukladá priamo a nikto sa nezaregistruje ako
@@ -513,7 +513,8 @@ a `test_zalohy.py` je 68 testov:
   snímke z videa, ktoré pri učení nevidel.
 - **Fáza 5:** tréner naplánuje tréning a zverenec ho splní (v kalendári je „Splnené 1 z 1“ a tréner vidí zápis),
   zverenec si zapíše vlastný tréning, cudzí kalendár a tréning sú zakázané, zverenec nezmaže plán trénera, zlý
-  dátum sa neuloží; graf je obrázok PNG, pri disciplíne bez výsledkov vráti 404 a cudzí graf 403.
+  dátum sa neuloží; graf je obrázok PNG (aj pri dvoch takmer rovnakých časoch z jedného dňa), pri disciplíne
+  bez výsledkov vráti 404 a cudzí graf 403.
 - **Presnejšie kroky (3. 12.):** zámena ľavej a pravej nohy sa opraví (aj na dlhšom úseku), krátky skok bodu
   ani rozpadnutý kontakt nepokazia kroky, zopakované snímky sa vynechajú a appka sleduje stále toho istého bežca,
   aj keď MediaPipe vráti postavy v inom poradí.

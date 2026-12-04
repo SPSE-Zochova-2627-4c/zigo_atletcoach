@@ -301,6 +301,16 @@ def test_graf_vysledkov(klient):
     assert klient.get(f"/graf/{jano_id()}?disciplina=400 m").status_code == 403   # cudzí graf nie
 
 
+def test_graf_s_takmer_rovnakymi_casmi(klient):
+    registruj(klient, "tomas")
+    registruj(klient, "jano")
+    prihlas(klient, "jano")
+    pridaj_vysledok(klient, "7.22", "60 m")
+    pridaj_vysledok(klient, "7.23", "60 m")        # dva behy v jeden deň, časy líšia o 0,01 s (rozbeh a finále v hale)
+    obrazok = klient.get(f"/graf/{jano_id()}?disciplina=60 m")
+    assert obrazok.status_code == 200 and obrazok.data[:4] == b"\x89PNG"
+
+
 # ---------- Fáza 6: stopky s virtuálnou fotobunkou a import z World Athletics ----------
 
 def test_meranie_stopkami_sa_ulozi(klient):
