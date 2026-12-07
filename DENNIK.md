@@ -134,3 +134,16 @@
   je hore tmavšia, kontrast je asi 5 : 1. Potom som kontrast skontroloval na všetkých stránkach nástrojom
   axe-core (počítač aj mobil) a opravil ešte vyblednuté slová na úvode, dni iného mesiaca v kalendári a farby
   zelených a červených štítkov – teraz nehlási žiadny problém.
+
+## 7. 12. 2026 – Vzhľad bez typických ozdôb vygenerovaných stránok
+
+- Čo som robil: zo vzhľadu podľa rainmaker.com som odstránil ozdoby, podľa ktorých stránka pôsobí ako
+  vygenerovaná umelou inteligenciou („AI slop“, pravidlá z repozitárov taste-skill a UI/UX Pro Max): malé
+  nápisy veľkými písmenami nad nadpismi, jedno slovo nadpisu kurzívou a šípky za textom tlačidiel a odkazov.
+  Farby, písmo a rozloženie ostali. Skúsil som aj dva celkom iné vzhľady (grafitový s farbou dráhy a tmavý
+  podľa dizajn systému Linear zo zbierky Awesome Claude Design), ale pôvodný sa mi páčil viac.
+- Čo som sa naučil: „AI slop“ nespoznáš podľa jednej veci, ale podľa zhluku šablónových ozdôb. Netreba
+  meniť celý vzhľad, stačí ozdoby, ktoré nenesú žiadnu informáciu, odstrániť.
+- Čo nefungovalo a ako som to vyriešil: odkaz „Vytvoriť účet“ bez šípky nevyzeral ako odkaz, preto je
+  podčiarknutý. Nepoužité súbory kurzívy písma som zmazal. Kontrast (axe-core) na všetkých stránkach pri
+  šírke 1280 aj 390 px: 0 problémov.

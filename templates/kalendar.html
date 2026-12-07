@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block hlavicka %}
-  <p class="ocko">Plán a zápis tréningov</p>
-  <h1>Kalendár <em>tréningov</em>{% if zverenec.id != ja.id %}: {{ zverenec.meno }}{% endif %}</h1>
+  <h1>Kalendár tréningov{% if zverenec.id != ja.id %}: {{ zverenec.meno }}{% endif %}</h1>
 {% endblock %}
 
 {% block obsah %}

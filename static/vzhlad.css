@@ -2,7 +2,8 @@
    Celá stránka je tmavá zeleno-čierna ako tráva na štadióne v noci; panely s obsahom sú o stupeň svetlejšie.
    Svetlý piesok je len na polovici niektorých sekcií domovskej stránky, nikdy biela plocha.
    Nadpisy sú veľké, úzke a s pätkami (Instrument Serif), text je bezpätkový (Inter Tight).
-   Jedna žiarivá farba, neónová limetková ako „volt“ na atletických tretrách, je na tlačidlách, očkách a značkách.
+   Jedna žiarivá farba, neónová limetková ako „volt“ na atletických tretrách, je na tlačidlách a značkách.
+   Bez typických ozdôb vygenerovaných stránok: žiadne malé nápisy nad nadpismi, šípky za textom ani kurzíva.
    Tlačidlá sú oblé s textom veľkými písmenami, panely a fotky majú rovné rohy.
    Bootstrap 5.3 má tmavý režim: v base.html je <html data-bs-theme="dark">, takže formuláre, tabuľky
    a správy sú tmavé samy. Tu mu cez jeho premenné (--bs-…) dáme naše farby, písmo a zaoblenie. */
@@ -23,24 +24,6 @@
   font-weight: 100 900;
   font-display: swap;
   src: url("pisma/inter-tight-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-                 U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("pisma/instrument-serif-kurziva-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-                 U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("pisma/instrument-serif-kurziva-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
                  U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -70,7 +53,7 @@
   --ac-dlazdica: #2B4337;     /* ešte svetlejšia: dlaždice v paneloch */
   --ac-pole: #15221D;         /* tmavšia: políčka formulárov, akoby vyrezané do panela */
   --ac-piesok: #E0DED7;       /* svetlý piesok: polovica niektorých sekcií domovskej stránky */
-  --ac-signal: #E5FF42;       /* neónová limetková: hlavné tlačidlá, očká, značky, čiara grafu */
+  --ac-signal: #E5FF42;       /* neónová limetková: hlavné tlačidlá, značky, čiara grafu */
   --ac-zlata: #DABA89;        /* zlatá: druhý akcent (nadpis pri fotke, osobný rekord v grafe) */
   --ac-zelena: #275F4B;       /* zelená: nadpisy a odkazy na piesku */
   --ac-koral: #FF8F7A;        /* koralová: odpojiť, zmazať */
@@ -134,7 +117,6 @@ a { text-underline-offset: 0.2em; }
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-.navbar-brand em { color: var(--ac-signal); }
 .navbar .nav-link,
 .navbar .navbar-text {
   font-size: 0.82rem;
@@ -162,7 +144,7 @@ main { padding: 0 0.75rem 0.75rem; }
 }
 .obsah:empty { display: none; }
 
-/* hlavička stránky: očko, veľký nadpis, tlačidlá; za ňou jemná mriežka ako na technickom výkrese */
+/* hlavička stránky: veľký nadpis, tlačidlá; za ňou jemná mriežka ako na technickom výkrese */
 .hlavicka {
   position: relative;
   max-width: 1320px;
@@ -273,7 +255,7 @@ main { padding: 0 0.75rem 0.75rem; }
 .zoznam-odkazov a:last-child { border-bottom: 0; }
 .zoznam-odkazov a:hover span:first-child { color: var(--ac-signal); }
 
-/* ---------- nadpisy: veľké, úzke, s pätkami; jedno slovo môže byť kurzívou ---------- */
+/* ---------- nadpisy: veľké, úzke, s pätkami ---------- */
 h1, .h1, h2, .h2 {
   font-family: var(--ac-patkove);
   font-weight: 400;
@@ -283,41 +265,21 @@ h1, .h1, h2, .h2 {
 h1, .h1 { font-size: clamp(2.5rem, 1.6rem + 2.8vw, 4rem); margin-bottom: 1rem; }
 h2, .h2 { font-size: clamp(1.9rem, 1.5rem + 1.2vw, 2.6rem); }
 h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-weight: 400; letter-spacing: -0.01em; }
-h1 em, h2 em, h3 em, .velky-nadpis em { font-family: var(--ac-patkove); font-weight: 400; }
 .lead { font-weight: 300; font-size: 1.2rem; line-height: 1.4; color: var(--ac-svetla-siva); }
 
-/* malý nadpis nad nadpisom („očko“): veľké písmená so štvorčekom v žiarivej farbe */
-.ocko {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.9rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ac-signal);
-}
-.ocko::before {
-  content: "";
-  width: 0.6rem;
-  height: 0.6rem;
-  background: currentColor;
-}
-
-/* odkaz veľkými písmenami so šípkou, napríklad „Stopky →“ */
-.odkaz-sipka {
+/* odkaz veľkými písmenami, napríklad „Stopky“ */
+.odkaz-velky {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
   font-size: 0.85rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  text-decoration: none;
+  text-decoration: underline;               /* podčiarknutie ukáže, že je to odkaz */
+  text-underline-offset: 0.35em;
   color: var(--ac-svetla);
 }
-.odkaz-sipka::after { content: "→"; transition: transform 0.2s; }
-.odkaz-sipka:hover { color: var(--ac-signal); }
-.odkaz-sipka:hover::after { transform: translateX(4px); }
+.odkaz-velky:hover { color: var(--ac-signal); }
 
 /* ---------- tlačidlá: oblé, text veľkými písmenami, bez tieňa ---------- */
 .btn {
@@ -332,7 +294,6 @@ h1 em, h2 em, h3 em, .velky-nadpis em { font-family: var(--ac-patkove); font-wei
 }
 .btn-sm { --bs-btn-padding-x: 0.9rem; --bs-btn-padding-y: 0.35rem; --bs-btn-font-size: 0.72rem; --bs-btn-border-radius: 9999px; }
 .btn-lg { --bs-btn-padding-x: 1.6rem; --bs-btn-padding-y: 0.8rem; --bs-btn-font-size: 0.95rem; --bs-btn-border-radius: 9999px; }
-.btn-sipka::after { content: "→"; margin-left: 0.7rem; }   /* hlavná výzva so šípkou */
 
 .btn-primary,                               /* hlavná akcia: neónová limetková, tmavé písmo */
 .btn-signal {
@@ -615,8 +576,7 @@ td.cas { font-weight: 600; font-variant-numeric: tabular-nums; color: #FFFFFF; }
 @media (min-width: 992px) {
   .polka-text { padding: 5rem 6vw; }
 }
-.polka-text > .ocko { align-self: flex-start; }   /* očko je hore */
-.polka-obsah { margin: auto 0; padding-top: 2.5rem; } /* nadpis, text a tlačidlá vo zvyšku výšky v strede */
+.polka-obsah { margin: auto 0; }            /* nadpis, text a tlačidlá zvislo v strede */
 .polka-text h2 { font-size: clamp(2.6rem, 1.6rem + 2.8vw, 4.5rem); margin-bottom: 1.25rem; }
 .polka-text p { max-width: 34rem; font-size: 1.15rem; font-weight: 300; line-height: 1.45; }
 .polka-tlacidla { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
@@ -627,12 +587,10 @@ td.cas { font-weight: 600; font-variant-numeric: tabular-nums; color: #FFFFFF; }
   color: var(--ac-noc);
 }
 .piesok h2 { color: var(--ac-noc); }
-.piesok .ocko { color: var(--ac-zelena); }
 .piesok .btn-outline-primary { --bs-btn-color: var(--ac-noc); --bs-btn-border-color: var(--ac-noc);
   --bs-btn-hover-color: var(--ac-piesok); --bs-btn-hover-bg: var(--ac-noc); --bs-btn-hover-border-color: var(--ac-noc); }
 .nadpis-signal { color: var(--ac-signal); }
 .nadpis-zlaty { color: var(--ac-zlata); }
-.ocko.zlate { color: var(--ac-zlata); }
 
 /* veľké slová s pätkami ako záložky (Video, Stopky, Výsledky, Kalendár) */
 .slova-hlava {

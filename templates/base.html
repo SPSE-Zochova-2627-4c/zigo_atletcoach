@@ -15,7 +15,7 @@
   {# Horné menu. Čo v ňom je, závisí od toho, či si prihlásený a akú máš rolu. #}
   <nav class="navbar navbar-expand-md">
     <div class="container-xxl px-3 px-md-5">
-      <a class="navbar-brand" href="{{ url_for('domov') }}">Athlete<em>Coach</em></a>
+      <a class="navbar-brand" href="{{ url_for('domov') }}">AthleteCoach</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -65,7 +65,7 @@
     {# Sekcie cez celú šírku: fotka, polovice s textom a fotkou (má ich len domovská stránka) #}
     {% block uvod %}{% endblock %}
 
-    {# Hlavička stránky na tmavom: očko, veľký nadpis a hlavné tlačidlá. Keď ju stránka nemá, je prázdna a skrytá. #}
+    {# Hlavička stránky na tmavom: veľký nadpis a hlavné tlačidlá. Keď ju stránka nemá, je prázdna a skrytá. #}
     <header class="hlavicka">{% block hlavicka %}{% endblock %}</header>
 
     {# Obsah stránky: tmavé panely na tmavej ploche #}

@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block hlavicka %}
-  <p class="ocko">Výsledok analýzy videa</p>
-  <h1>Analýza <em>behu</em>: {{ zverenec.meno }}</h1>
+  <h1>Analýza behu: {{ zverenec.meno }}</h1>
   <p class="lead">{{ analyza.nazov }}, {{ analyza.datum | datum }}, {{ v.fps }} fps,
     {% set n = v.kroky | length %}{{ n }} {% if n == 1 %}dopad{% elif 2 <= n <= 4 %}dopady{% else %}dopadov{% endif %}.
     Dopady a odrazy určil
@@ -13,7 +12,7 @@
   {% if v.prekazky %}
     {% set z = v.prekazky.zhrnutie %}
     <section class="panel">
-    <div class="panel-hlava"><h2>Prekážky: <em>{{ v.disciplina }}</em></h2></div>
+    <div class="panel-hlava"><h2>Prekážky: {{ v.disciplina }}</h2></div>
     {% if v.prekazky.prechody %}
       <p>Prechodov cez prekážku na videu: {{ v.prekazky.prechody | length }}.
         {% if z %}Priemerný medzičas {{ "%.2f" | format(z.priemerny_medzicas) }} s,
@@ -58,7 +57,7 @@
   {% if not v.prekazky %}
   <section class="panel">
   <div class="panel-hlava">
-    <h2>Hodnotenie <em>techniky</em></h2>
+    <h2>Hodnotenie techniky</h2>
     <span class="text-body-secondary">Pásma platia pre beh v plnej rýchlosti, nie pre štart a rozbeh.</span>
   </div>
   <div class="table-responsive">
@@ -84,7 +83,7 @@
   {% endif %}
 
   <section class="panel">
-  <div class="panel-hlava"><h2>Dopady s <em>kostrou</em></h2></div>
+  <div class="panel-hlava"><h2>Dopady s kostrou</h2></div>
   <div class="row g-3">
     {% for k in v.kroky[:8] %}
       <div class="col-6 col-md-4 col-lg-3">
@@ -100,7 +99,7 @@
   </section>
 
   <section class="panel">
-  <div class="panel-hlava"><h2>Všetky <em>kroky</em></h2></div>
+  <div class="panel-hlava"><h2>Všetky kroky</h2></div>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
